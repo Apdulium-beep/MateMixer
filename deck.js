@@ -72,6 +72,8 @@ function drawButton(parent,entry,handler){
     const symbol=document.createElement('b')
     symbol.textContent=entry.symbol
     b.firstElementChild.replaceWith(symbol)
+  }else if(entry.action===entry.icon||entry.action.startsWith('pc_')&&entry.icon==='files'){
+    if(apps[entry.action]||entry.action.startsWith('pc_'))appImage(b,entry.action,true)
   }
   return b
 }

@@ -14,6 +14,7 @@ async function main() {
     const errors = []
     page.on('pageerror',err => errors.push(err.message))
     await page.addInitScript(() => {
+      localStorage.setItem('appearance',JSON.stringify({start:0}))
       window.commands = []
       window.pulses=[]
       window.controls=[]

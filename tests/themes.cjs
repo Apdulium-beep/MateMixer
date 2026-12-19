@@ -8,17 +8,21 @@ const url=require('node:url').pathToFileURL(path.resolve(__dirname,'../panel.htm
  p.setDefaultTimeout(4000)
  const errors=[]
  p.on('pageerror',err=>{errors.push(err.message);console.error(err.message)})
- await p.addInitScript(()=>{
+ await p.addInitScript(icons=>{
+ window.fetch=async url=>{
+   const data=icons[({ch2:'discord',ch3:'spotify',ch4:'chrome'})[url.split('/').pop()]]
+   return data?new Response(Uint8Array.from(atob(data),c=>c.charCodeAt(0)),{headers:{'Content-Type':'image/png'}}):new Response('',{status:404})
+ }
  window.WebSocket=class{constructor(){window.socketMock=this;this.readyState=1;setTimeout(()=>this.onopen(),0)}send(data){window.lastCommand=JSON.parse(data)}}
  window.demo=(n)=>socketMock.onmessage({data:JSON.stringify({channels:Array.from({length:n},(_,i)=>({
  id:['out','mic'][i]||'ch'+i,name:['Общий','Микрофон','Discord','Spotify','Chrome','Система','Studio','Voice'][i]||'Mix '+i,
  detail:['Headphones','USB Audio'][i]||'Приложение',volume:[72,89,55,61,34,12,75,46][i%8],mute:i===5,peak:[40,13,5,32,1,0,9,47][i%8]}))})})
- })
+ },require('./demo-icons.cjs')())
  await p.goto(url)
  fs.mkdirSync('docs',{recursive:true})
- for(const theme of ['studio','paper','orbit']){
+ for(const theme of ['studio','paper','orbit','glass']){
  for(const style of ['auto','metal','pill','line','dial']){
- await p.evaluate(({theme,style})=>localStorage.setItem('appearance',JSON.stringify({theme,style,lang:'en'})),{theme,style})
+ await p.evaluate(({theme,style})=>localStorage.setItem('appearance',JSON.stringify({theme,style,lang:'en',start:0})),{theme,style})
  await p.reload()
  await p.evaluate(()=>demo(6))
  await p.waitForTimeout(80)

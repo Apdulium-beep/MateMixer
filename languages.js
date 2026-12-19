@@ -114,3 +114,26 @@ for(const [alias,key] of Object.entries({
  'В этом браузере нет поддержки вибрации.':'Этот браузер не поддерживает вибрацию. Можно включить звуковой отклик.',
  'Браузер отклонил запрос вибрации.':'Устройство недоступно','Звуковой отклик недоступен':'Устройство недоступно'
 }))translations[alias]=translations[key]
+Object.assign(translations,Object.fromEntries(`
+Главная|Home|Inicio|Início|Start|Accueil|主页|ホーム
+Монитор|Monitor|Monitor|Monitor|Monitor|Moniteur|监控|モニター
+Виджеты|Widgets|Widgets|Widgets|Widgets|Widgets|组件|ウィジェット
+Виджет|Widget|Widget|Widget|Widget|Widget|组件|ウィジェット
+Значки Windows|Windows icons|Iconos de Windows|Ícones do Windows|Windows-Symbole|Icônes Windows|Windows 图标|Windows アイコン
+При запуске|Start screen|Pantalla inicial|Tela inicial|Startseite|Écran initial|启动页面|起動画面
+Микрофон выключен|Mic muted|Micrófono silenciado|Microfone mudo|Mikro stumm|Micro coupé|麦克风已静音|マイクオフ
+Закрепить|Pin apps|Fijar apps|Fixar apps|Anheften|Épingler|固定应用|固定
+Закрепите до четырёх приложений. На главной первыми появятся те, для которых хватит места.|Choose up to four apps. The first ones appear when space is limited.|Elige hasta cuatro apps. Las primeras tienen prioridad.|Escolha até quatro apps em ordem de prioridade.|Bis zu vier Apps nach Priorität wählen.|Choisissez jusqu’à quatre applications par priorité.|按优先级选择最多四个应用|優先順に最大4個を選択
+Размер|Size|Tamaño|Tamanho|Größe|Taille|大小|サイズ
+Компактный|Compact|Compacto|Compacto|Kompakt|Compact|紧凑|小
+Обычный|Regular|Normal|Normal|Normal|Normal|标准|標準
+Большой|Large|Grande|Grande|Groß|Grand|大|大
+Вся ширина|Full width|Ancho completo|Largura total|Volle Breite|Pleine largeur|全宽|全幅
+Скрыть|Hide|Ocultar|Ocultar|Ausblenden|Masquer|隐藏|非表示
+Перетащите виджеты для перестановки|Drag widgets to swap them|Arrastra para intercambiar|Arraste para trocar|Zum Tauschen ziehen|Faites glisser pour permuter|拖动交换位置|ドラッグで入れ替え
+Быстрые команды|Quick actions|Accesos rápidos|Ações rápidas|Schnellzugriff|Raccourcis|快捷操作|ショートカット
+Температура GPU|GPU temperature|Temperatura GPU|Temperatura GPU|GPU-Temperatur|Température GPU|显卡温度|GPU 温度
+Вентилятор|Fan speed|Ventilador|Ventoinha|Lüfter|Ventilateur|风扇|ファン
+Сеть|Network|Red|Rede|Netzwerk|Réseau|网络|ネットワーク
+`.trim().split('\n').map(line=>{const [key,...values]=line.split('|');return [key,values]})))
+translations['Показать']=['Show','Mostrar','Mostrar','Anzeigen','Afficher','显示','表示']

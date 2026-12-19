@@ -5,12 +5,40 @@ static class ApiTest {
     public static async Task Run(string origin,string key,string folder) {
         using var client=new HttpClient{BaseAddress=new Uri(origin+"/api/")};
         static void Check(bool success,string what){if(!success)throw new Exception(what);}
-        foreach(var path in new[]{"media","deck","cover/test"})
+        foreach(var path in new[]{"media","deck","cover/test","monitor","icon/files"})
             Check((await client.GetAsync(path)).StatusCode==HttpStatusCode.Unauthorized,"Authorization "+path);
         client.DefaultRequestHeaders.Add("X-MateMixer",key);
+        _=await client.GetFromJsonAsync<PcSample>("monitor");
+        foreach(var id in new[]{"files","chrome","music","telegram","spotify","discord","code","chat","steam","unregistered"}){
+            var response=await client.GetAsync("icon/"+id);
+            if(id=="unregistered")Check(response.StatusCode==HttpStatusCode.NotFound,"Unknown icon");
+            if(!response.IsSuccessStatusCode){Console.WriteLine("No icon: "+id);continue;}
+            using var png=new MemoryStream(await response.Content.ReadAsByteArrayAsync());
+            using var image=new Bitmap(png);
+            int visible=0;
+            for(int y=0;y<image.Height;y++)for(int x=0;x<image.Width;x++)
+                if(image.GetPixel(x,y).A>20)visible++;
+            Console.WriteLine($"Icon {id}: {image.Width}px, {visible} visible pixels");
+            Check(visible>0,"Empty image");
+#if DEBUG
+            // Optional public app glyphs for local demo captures; never export
+            // process names, active artwork, custom shortcuts or live metrics.
+            if(Environment.GetEnvironmentVariable("MATEMIXER_GALLERY")=="1"){
+                Directory.CreateDirectory("tests/results/icons");
+                File.WriteAllBytes("tests/results/icons/"+id+".png",png.ToArray());
+            }
+#endif
+        }
+        await Task.Delay(1000);
+        var pc=await client.GetFromJsonAsync<PcSample>("monitor");
+        Check(pc?.Cpu is >=0 and <=100 && pc.RamTotal>0 && pc.RamUsed<=pc.RamTotal,"CPU and RAM");
+        Console.WriteLine($"CPU {pc!.Cpu}% RAM {pc.RamUsed}/{pc.RamTotal} MiB, GPU {pc.Gpu?.Load}% {pc.Gpu?.Temperature} C, VRAM {pc.Gpu?.Used}/{pc.Gpu?.Total}, RX {pc.Down:F0}, TX {pc.Up:F0}");
         var deck=await client.GetFromJsonAsync<JsonElement>("deck");
         var app=deck.GetProperty("programs")[0].GetProperty("id").GetString()!;
         Check(!deck.ToString().Contains(Environment.ProcessPath!),"Local path leaked");
+        using var icon=await client.GetAsync("icon/"+app);
+        Check(icon.IsSuccessStatusCode && icon.Content.Headers.ContentType?.MediaType=="image/png","Saved program icon");
+        Check((await client.GetAsync("icon/pc_unknown")).StatusCode==HttpStatusCode.NotFound,"Unknown saved program");
         DeckButton valid=new("Пример",app,"files","#123456","🎧");
         var request=new DeckChange(0,[valid]);
         Check((await client.PutAsJsonAsync("deck",request with{Buttons=[valid with{Action="unknown.exe"}]})).StatusCode==HttpStatusCode.BadRequest,"Action validation");

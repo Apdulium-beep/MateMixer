@@ -9,7 +9,7 @@ async function api(path, body, method='GET') {
       body:body===undefined ? undefined : JSON.stringify(body)
     })
     if(!res.ok) throw Object.assign(new Error('HTTP '+res.status), {status:res.status})
-    if(path.startsWith('cover/'))return await res.blob()
+    if(path.startsWith('cover/')||path.startsWith('icon/'))return await res.blob()
     return method==='POST' ? null : await res.json()
   } finally {clearTimeout(timer)}
 }

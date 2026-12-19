@@ -31,14 +31,24 @@ function connect() {
   }
   socket.onmessage = event => {
     const data = JSON.parse(event.data)
-    channels = data.channels; for(const c of channels){c.name=t(c.name);c.detail=t(c.detail)}; if(tab===1)updateMaster()
+    channels = data.channels
+    for(const c of channels){
+      c.appName=c.name
+      c.name=t(c.name)
+      c.detail=t(c.detail)
+    }
+    if(tab===1)updateMaster()
     if (data.error) note(prefs.lang==='ru'?data.error:t('Устройство недоступно'))
     if (!tab) render()
+    if(tab===4)homeChannels()
   }
   socket.onclose = () => {
     status.classList.remove('online')
     status.textContent = t('Нет связи · проверьте QR')
     drag = null
+    channels = []
+    if(tab===4)homeChannels()
+    if(tab===1)updateMaster()
     for (const strip of strips.values()) sample(strip, null, performance.now())
     setTimeout(connect, 2500)
   }
@@ -108,6 +118,7 @@ function createStrip(c) {
   const a = $('#strip').content.firstElementChild.cloneNode(true)
   localize(a); a.dataset.id = c.id
   a.querySelector('.name').textContent = c.name
+  if(c.id!=='out'&&c.id!=='mic')appImage(a.querySelector('.name'),c.id)
   const model = c.detail.match(/^Микрофон \((.+)\)$/)
   a.querySelector('.detail').textContent = model ? model[1] : c.detail
   a.title = c.name + ' · ' + c.detail
@@ -213,11 +224,12 @@ function sizeBank(bank, w, h) {
 }
 
 function layout() {
-  if (tab || !channels.length) return
+  const visible=mixerChannels()
+  if (tab || !visible.length) return
   if (drag) { pendingLayout = true; return }
   const width = board.clientWidth, height = board.clientHeight
   const gap = parseFloat(getComputedStyle(board).columnGap)
-  const n = channels.length, rows = rowCount(n, width, height, gap)
+  const n = visible.length, rows = rowCount(n, width, height, gap)
   const banks = document.createDocumentFragment()
   let offset = 0
   for (let i = 0; i < rows; i++) {
@@ -230,7 +242,7 @@ function layout() {
     bank.style.setProperty('--rowH',h+'px')
     bank.style.setProperty('--rowW',w+'px')
     bank.classList.toggle('compact',w<340||h<56)
-    for (let j = 0; j < count; j++) bank.append(strips.get(channels[offset++].id).a)
+    for (let j = 0; j < count; j++) bank.append(strips.get(visible[offset++].id).a)
     banks.append(bank)
   }
   board.replaceChildren(banks)
@@ -246,20 +258,21 @@ function layout() {
 }
 
 function render() {
-  const next = JSON.stringify(channels.map(c => [c.id, c.name, c.detail]))
+  const visible=mixerChannels()
+  const next = JSON.stringify([channels.length,visible.map(c => [c.id, c.name, c.detail])])
   if (signature !== next || pendingLayout) {
     if (drag) pendingLayout = true
     else {
       signature = next
       pendingLayout = false
-      $('#count').textContent = (t('Каналы')+' · ') + channels.length
+      $('#count').textContent = (t('Каналы')+' · ') + visible.length+(visible.length===channels.length?'':' / '+channels.length)
       const previous = new Map(strips)
       strips.clear()
-      for (const c of channels) {
+      for (const c of visible) {
         const old = previous.get(c.id)
         strips.set(c.id, old?.a.title === c.name + ' · ' + c.detail ? old : createStrip(c))
       }
-      if (channels.length) layout()
+      if (visible.length) layout()
       else {
         const msg = document.createElement('div')
         msg.className = 'empty'
@@ -269,7 +282,7 @@ function render() {
     }
   }
   const now = performance.now()
-  for (const c of channels) {
+  for (const c of visible) {
     const s = strips.get(c.id)
     if (!s) continue
     if (drag?.track !== s.track) paintVolume(s, c.volume)
@@ -285,7 +298,20 @@ function button(parent, label, action) {
   parent.append(b)
 }
 
+function applyProfile(name,showMixer=true) {
+  const p = JSON.parse(localStorage.getItem('mix'+name) || 'null')
+  if (!p) return note(t('Сначала сохраните профиль'))
+  for (const c of channels) {
+    const v = p.find(x => x.id === c.id) || p.find(x => x.name === c.name)
+    if (!v) continue
+    send(c.id, 'volume', v.volume)
+    if (c.id !== 'mic' || v.mute) send(c.id,'mute',+v.mute)
+  }
+  if(showMixer)select(0)
+  else note(t(name))
+}
 function select(i) {
+  leaveHome()
   leavePlayer(); leavePlayer=()=>{}
   tab = i
   signature = ''
@@ -295,24 +321,18 @@ function select(i) {
   Array.from($('nav').children).forEach((b,j) => b.classList.toggle('on', i === j))
   board.setAttribute('aria-label', $('nav').children[i].textContent)
   $('#count').hidden = i !== 0
+  $('#layoutEdit').hidden=i!==4
+  $('#clock').hidden=i!==4&&i!==5
   if (!i) { render(); return }
   const grid = document.createElement('div')
   grid.className = 'grid'
   board.append(grid)
   if (i === 1) openPlayer(grid)
   if (i === 3) openDeck(grid)
+  if (i === 4) openHome(grid)
+  if (i === 5) openMonitor(grid)
   if (i === 2) for (const name of ['Игры','Работа','Ночь']) {
-    button(grid,(t('Применить')+' · ') + t(name), () => {
-      const p = JSON.parse(localStorage.getItem('mix'+name) || 'null')
-      if (!p) return note(t('Сначала сохраните профиль'))
-      for (const c of channels) {
-        const v = p.find(x => x.id === c.id) || p.find(x => x.name === c.name)
-        if (!v) continue
-        send(c.id, 'volume', v.volume)
-        if (c.id !== 'mic' || v.mute) send(c.id,'mute',+v.mute)
-      }
-      select(0)
-    })
+    button(grid,(t('Применить')+' · ') + t(name), () => applyProfile(name))
     button(grid,(t('Сохранить')+' · ') + t(name), () => {
       if (!channels.length || socket.readyState !== 1) return
       if (confirm(t('Сохранить')+' · '+t(name)+'?')) {
@@ -339,7 +359,8 @@ document.addEventListener('fullscreenchange', () => {
 })
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(layout).observe(board)
 else window.addEventListener('resize', layout)
-initSettings();initTouch(); select(0); connect()
+$('#count').onclick=editPins
+initSettings();initTouch(); select(prefs.start); connect()
 
 
 

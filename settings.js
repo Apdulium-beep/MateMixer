@@ -1,14 +1,16 @@
 'use strict'
 const langs={ru:'Русский',en:'English',es:'Español',pt:'Português',de:'Deutsch',fr:'Français',zh:'简体中文',ja:'日本語'}
-const themes=['studio','paper','orbit'], styles=['auto','metal','pill','line','dial']
-const prefs={theme:'studio',style:'auto',lang:'ru'}
+const themes=['studio','paper','orbit','glass'], styles=['auto','metal','pill','line','dial']
+const prefs={theme:'studio',style:'auto',lang:'ru',start:4,icons:true}
 try{
   const saved=JSON.parse(localStorage.getItem('appearance')||'{}')
   if(themes.includes(saved.theme))prefs.theme=saved.theme
   if(styles.includes(saved.style))prefs.style=saved.style
   if(Object.keys(langs).includes(saved.lang))prefs.lang=saved.lang
+  if([0,1,2,3,4,5].includes(saved.start))prefs.start=saved.start
+  if(saved.icons===false)prefs.icons=false
 }catch{}
-const style=prefs.style==='auto'?['metal','line','dial'][themes.indexOf(prefs.theme)]:prefs.style
+const style=prefs.style==='auto'?['metal','line','dial','pill'][themes.indexOf(prefs.theme)]:prefs.style
 document.documentElement.dataset.theme=prefs.theme
 document.documentElement.dataset.control=style
 document.documentElement.lang=prefs.lang
@@ -33,14 +35,19 @@ function initSettings(){
       <label>Язык<select name="lang"></select></label>
       <label>Тема</label><div class="themes"></div>
       <label>Регуляторы<select name="style"></select></label>
+      <label>При запуске<select name="start"></select></label>
+      <label class="iconChoice">Значки Windows<input type="checkbox" name="icons"></label>
       <button class="save">Применить</button></form>`)
     const f=d.querySelector('form')
+    for(const i of [4,0,1,2,3,5])f.elements.start.add(new Option(document.querySelector('nav').children[i].textContent,i))
+    f.elements.start.value=prefs.start
+    f.elements.icons.checked=prefs.icons
     for(const [id,name] of Object.entries(langs))f.elements.lang.add(new Option(name,id))
     let theme=prefs.theme
     for(const id of themes){
       const b=document.createElement('button')
       b.type='button'
-      b.innerHTML='<div class="sample '+id+'"><i></i><i></i><i></i></div>'+id
+      b.innerHTML='<div class="sample '+id+'"><i></i><i></i><i></i></div>'+(id==='glass'?'Liquid Glass':id)
       b.onclick=()=>{theme=id; for(const key of f.querySelectorAll('.themes button'))key.classList.toggle('chosen',key===b)}
       b.classList.toggle('chosen',theme===id)
       f.querySelector('.themes').append(b)
@@ -50,7 +57,7 @@ function initSettings(){
     selectStyle.value=prefs.style;f.elements.lang.value=prefs.lang
     f.onsubmit=e=>{
       e.preventDefault()
-      try{localStorage.setItem('appearance',JSON.stringify({theme,style:selectStyle.value,lang:f.elements.lang.value}))}
+      try{localStorage.setItem('appearance',JSON.stringify({theme,style:selectStyle.value,lang:f.elements.lang.value,start:Number(f.elements.start.value),icons:f.elements.icons.checked}))}
       catch{note(t('Не удалось сохранить'));return}
       location.reload()
     }

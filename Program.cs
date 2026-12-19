@@ -43,7 +43,11 @@ class Program {
  PanelFile("/settings.js","settings.js","text/javascript");
  PanelFile("/languages.js","languages.js","text/javascript");
  PanelFile("/themes.css","themes.css","text/css");
+ PanelFile("/home.js","home.js","text/javascript");
+ PanelFile("/home.css","home.css","text/css");
  var media=new MediaBridge();
+ var monitor=new PcMonitor();
+ app.Lifetime.ApplicationStopped.Register(monitor.Dispose);
  var store=testDeck??Deck;
  var api=app.MapGroup("/api");
  api.AddEndpointFilter(async (ctx,next)=>{
@@ -53,6 +57,8 @@ class Program {
  return await next(ctx);
  });
  api.MapGet("/deck",()=>store.Get());
+ api.MapGet("/monitor",()=>Results.Json(monitor.Read()));
+ api.MapGet("/icon/{id}",(string id)=>AppIcons.Get(id,mixer.ProcessPath(id),store));
  api.MapPut("/deck",(DeckChange change)=>store.Put(change));
  api.MapGet("/media",async (string? source)=>{
  try{return Results.Json(new{song=await media.Read(preferred:source)});}
@@ -95,7 +101,7 @@ class Program {
  var origin=host.Urls.Single();
  using var http=new HttpClient();
  if(!(await http.GetStringAsync(origin)).Contains("MateMixer"))throw new Exception();
- foreach(var file in new[]{"panel.js","panel.css","deck.js","controls.css","player.js"})
+ foreach(var file in new[]{"panel.js","panel.css","deck.js","controls.css","player.js","home.js","home.css","settings.js","themes.css","languages.js"})
  if(await http.GetStringAsync(origin+"/"+file)!=Asset(file))throw new Exception(file);
  if((int)(await http.GetAsync(origin+"/live")).StatusCode!=403)throw new Exception();
  await ApiTest.Run(origin,Key,temp.FullName);
@@ -140,7 +146,7 @@ class Program {
  using var single=new Mutex(true,"Local\\MateMixer48731",out var first);
  if(!first){MessageBox.Show("MateMixer уже работает. Откройте значок в трее.");return;}
  ApplicationConfiguration.Initialize();
- var f=new Form{Text="MateMixer  •  Подключение",ClientSize=new(512,585),FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false,StartPosition=FormStartPosition.CenterScreen,Font=new Font("Segoe UI",10)};
+ var f=new Form{Text=$"MateMixer {typeof(Program).Assembly.GetName().Version!.ToString(3)}  •  Подключение",ClientSize=new(512,585),FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false,StartPosition=FormStartPosition.CenterScreen,Font=new Font("Segoe UI",10)};
  var addApp=new Button{Text="+  Добавить программу для кнопок пульта",Left=20,Top=525,Width=470,Height=40};
  void PickProgram(){
  using var picker=new OpenFileDialog{Title="Выберите программу для MateMixer",Filter="Программы и ярлыки|*.exe;*.lnk",DereferenceLinks=false};
@@ -203,6 +209,8 @@ class Mixer{
  readonly List<IDisposable> resources=[];
  readonly List<(Func<Channel> get,Action<Command> set)> rows=[];
  readonly InputMeter input=new();
+ readonly Dictionary<string,string> paths=[];
+ public string? ProcessPath(string id){lock(gate)return paths.GetValueOrDefault(id);}
  int listeners;
  sealed class Lease(Action release):IDisposable{public void Dispose()=>release();}
  public IDisposable Listen(){
@@ -225,7 +233,7 @@ class Mixer{
  }
  void Refresh(){
  foreach(var item in resources.AsEnumerable().Reverse())try{item.Dispose();}catch{}
- resources.Clear();rows.Clear();
+ resources.Clear();rows.Clear();paths.Clear();
  var devices=new MMDeviceEnumerator();resources.Add(devices);
  foreach(var flow in new[]{DataFlow.Render,DataFlow.Capture})try{
  var dev=devices.GetDefaultAudioEndpoint(flow,Role.Multimedia);resources.Add(dev);
@@ -244,8 +252,13 @@ class Mixer{
  if((int)s.State==2)continue;
  var pid=(int)s.GetProcessID;
  string title="Система";
- if(pid!=0){using var p=Process.GetProcessById(pid);title=p.ProcessName;}
  var id=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(s.GetSessionInstanceIdentifier)))[..16];
+ if(pid!=0){
+ using var process=Process.GetProcessById(pid);
+ title=process.ProcessName;
+ try{if(process.MainModule?.FileName is string path)paths[id]=path;}
+ catch(System.ComponentModel.Win32Exception){}catch(InvalidOperationException){}
+ }
  var sv=s.SimpleAudioVolume;
  var sessionMeter=Meter(()=>s.AudioMeterInformation);
  rows.Add((()=>new(id,title,"Приложение",Percent(sv.Volume),sv.Mute,Peak(sessionMeter)),
