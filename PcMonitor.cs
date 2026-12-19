@@ -3,9 +3,9 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
 
-record VideoSample(string Name, uint? Load, uint? Temperature, long? Used, long? Total, uint? Fan);
+record VideoSample(string Name, uint? Load, uint? Temperature, long? Used, long? Total, uint? Fan,double? Power);
 record PcSample(long Time, string CpuName, int? Cpu, long? RamUsed, long? RamTotal,
-    double? Down, double? Up, VideoSample? Gpu);
+    double? Down, double? Up, VideoSample? Gpu,double? CpuTemp,double? CpuPower,double? Fps);
 
 /// Samples lazily, sharing one set of readings among connected panels.
 sealed class PcMonitor : IDisposable
@@ -92,9 +92,10 @@ sealed class PcMonitor : IDisposable
             idleTimer.Change(IdleMs,Timeout.Infinite);
             var mem=new MemoryStatus{Size=(uint)Marshal.SizeOf<MemoryStatus>()};
             bool ok=GlobalMemoryStatusEx(ref mem);
+            var sensors=ExternalSensors.Cpu();
             return current=new PcSample(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),cpuName,cpu,
                 ok?(long)(mem.Total-mem.Available)/MiB:null,ok?(long)mem.Total/MiB:null,
-                traffic.Down,traffic.Up,nvidia.Read());
+                traffic.Down,traffic.Up,nvidia.Read(),sensors.Temp,sensors.Power,ExternalSensors.Fps());
         }
     }
 
@@ -138,6 +139,8 @@ sealed class PcMonitor : IDisposable
         static extern int nvmlDeviceGetTemperature(IntPtr device,uint sensor,out uint temp);
         [DllImport(Lib),DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         static extern int nvmlDeviceGetFanSpeed(IntPtr device,out uint speed);
+        [DllImport(Lib),DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        static extern int nvmlDeviceGetPowerUsage(IntPtr device,out uint milliwatts);
         bool initialized;
         IntPtr device;
         string name="NVIDIA";
@@ -159,7 +162,10 @@ sealed class PcMonitor : IDisposable
                 var temp=nvmlDeviceGetTemperature(device,0,out var degrees)==0 ? degrees : (uint?)null;
                 var fan=nvmlDeviceGetFanSpeed(device,out var speed)==0 ? speed : (uint?)null;
                 if(!hasMemory && load==null && temp==null){device=IntPtr.Zero;retry=Environment.TickCount64+30000;}
-                return new(name,load,temp,hasMemory?(long)mem.Used/MiB:null,hasMemory?(long)mem.Total/MiB:null,fan);
+                double? watts=null;
+                try{if(nvmlDeviceGetPowerUsage(device,out var mw)==0)watts=Math.Round(mw/1000d,1);}
+                catch(EntryPointNotFoundException){}
+                return new(name,load,temp,hasMemory?(long)mem.Used/MiB:null,hasMemory?(long)mem.Total/MiB:null,fan,watts);
             } catch(Exception e) when(e is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException) {
                 retry=long.MaxValue;
                 return null;

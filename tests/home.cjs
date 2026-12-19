@@ -18,7 +18,16 @@ function fixtures(icons){
     down:810000+600000*Math.sin(i/3)+185000*Math.cos(i*23),up:160000+95000*Math.sin(i/5)
   })
   window.WebSocket=class{
-    constructor(){this.readyState=1;window.mock=this;setTimeout(()=>{this.onopen();feed()},10)}
+    constructor(url){
+      this.readyState=1
+      if(url.endsWith('/spectrum')){
+        window.spectrumSocket=this
+        this.timer=setInterval(()=>this.onmessage?.({data:Uint8Array.from({length:32},(_,i)=>Math.round(136+65*Math.sin(i*.62)+36*Math.cos(i*3.4))).buffer}),40)
+        return
+      }
+      window.mock=this;setTimeout(()=>{this.onopen();feed()},10)
+    }
+    close(){this.readyState=3;clearInterval(this.timer);this.onclose?.()}
     send(data){sent.push(JSON.parse(data))}
   }
   window.feed=()=>mock.onmessage({data:JSON.stringify({channels:['Общий','Микрофон','Discord','Chrome','Spotify','Система'].map((name,i)=>({
@@ -33,7 +42,28 @@ function fixtures(icons){
       if(window.offline)return new Response('',{status:503})
       return Response.json({...samplePoint(60),...(window.noGpu?{gpu:null}:{})})
     }
-    if(url.endsWith('/deck'))return Response.json({buttons:null,programs:[],revision:0})
+    if(url.endsWith('/deck')){
+      window.fakeDeck??={buttons:null,programs:[],revision:0}
+      if(options.method==='PUT'){fakeDeck.buttons=JSON.parse(options.body).buttons;fakeDeck.revision++}
+      return Response.json(fakeDeck)
+    }
+    if(url.endsWith('/profiles')){
+      window.auto??={rules:[],revision:0,active:-1}
+      if(options.method==='PUT'){auto.rules=JSON.parse(options.body).rules;auto.revision++}
+      return Response.json(auto)
+    }
+    if(url.endsWith('/obs')){
+      window.obs??={current:'Studio',scenes:['Studio','Gameplay','Starting soon','Break'],streaming:false,recording:true,paused:false}
+      if(options.method==='POST'){
+        const command=JSON.parse(options.body)
+        sent.push(command)
+        if(command.action==='scene')obs.current=command.scene
+        if(command.action==='streamStart')obs.streaming=true
+        if(command.action==='recordPause')obs.paused=true
+        return new Response()
+      }
+      return Response.json(obs)
+    }
     if(url.includes('/cover/'))return new Response(cover,{headers:{'Content-Type':'image/svg+xml'}})
     if(url.includes('/icon/')){
       const id=url.split('/').pop()
@@ -157,7 +187,7 @@ async function run(){
   await p.waitForFunction(()=>document.querySelector('.coverBox img')?.naturalWidth)
   await p.waitForTimeout(300)
   assert.equal(await p.locator('#trackTitle').textContent(),'Afterglow')
-  await p.screenshot({path:'docs/player.png'})
+  await shot('player-demo')
   await p.locator('nav button',{hasText:'Deck'}).tap()
   await p.waitForSelector('.commandView .deck button')
   await p.waitForTimeout(350)
@@ -168,9 +198,9 @@ async function run(){
   await p.locator('.miniStats').tap()
   await p.waitForSelector('.pcBoard')
   await p.waitForTimeout(350)
-  assert.equal(await p.locator('.metric').count(),6)
+  assert.equal(await p.locator('.metric:visible').count(),6)
   assert.ok((await p.locator('.sensorValue').first().textContent()).includes('%'))
-  await p.screenshot({path:'docs/monitor.png'})
+  await shot('monitor-demo')
   await p.evaluate(()=>window.noGpu=true)
   await p.waitForSelector('.pcBoard.noGpu')
   assert.equal(await p.locator('.pcBoard .metric:visible').count(),3)
@@ -232,4 +262,5 @@ async function run(){
   assert.equal(issues.length,0)
  }finally{await browser.close()}
 }
-run().catch(e=>{console.error(e);process.exitCode=1})
+module.exports={fixtures}
+if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1})

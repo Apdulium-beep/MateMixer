@@ -156,7 +156,7 @@ async function quickKeys(cell){
       const count=Math.max(1,Math.min(list.length,Math.floor(cell.clientWidth/84)))
       holder.style.gridTemplateColumns='repeat('+count+',minmax(0,1fr))'
       holder.replaceChildren()
-      for(const entry of list.slice(0,count))drawButton(holder,entry,()=>execute(entry.action))
+      for(const entry of list.slice(0,count))drawButton(holder,entry,()=>runDeckEntry(entry))
     }
     resize()
     if(window.ResizeObserver){
@@ -418,7 +418,7 @@ async function editWidgets(){
 }
 
 const samples=[]
-const sensorColors=['#68edce','#afabff','#ffc677','#ff96bc','#7dceff','#80eaa8']
+const sensorColors=['#68edce','#afabff','#ffc677','#ff96bc','#7dceff','#80eaa8','#ffac8c','#dbafff','#92daf6']
 function renderSpeed(bytes){
   if(bytes==null)return '—'
   if(bytes<1024)return Math.round(bytes)+' B/s'
@@ -430,27 +430,47 @@ function sensors(pc){
   const unit=n=>n==null?'—':(n/1024).toFixed(1)
   const memory=(used,total)=>total&&used!=null?unit(used)+' / '+unit(total)+' GiB':'—'
   const ratio=(used,total)=>total&&used!=null?100*used/total:null
-  const {cpu,cpuName,ramUsed,ramTotal,gpu,down,up}=pc
+  const {cpu,cpuName,ramUsed,ramTotal,gpu,down,up,cpuTemp,cpuPower,fps}=pc
+  const watts=v=>v==null?'—':Math.round(v)+' W'
   const ram=ratio(ramUsed,ramTotal),vram=ratio(gpu?.used,gpu?.total)
   return [
     ['CPU',pct(cpu),cpuName||'—',cpu],
     ['RAM',pct(ram),memory(ramUsed,ramTotal),ram],
-    ['GPU',pct(gpu?.load),gpu?.name||'—',gpu?.load],
+    ['GPU',pct(gpu?.load),(gpu?.power!=null?watts(gpu.power)+' · ':'')+(gpu?.name||'—'),gpu?.load],
     ['VRAM',pct(vram),memory(gpu?.used,gpu?.total),vram],
     [t('Температура GPU'),gpu?.temperature==null?'—':gpu.temperature+' °C',t('Вентилятор')+' · '+pct(gpu?.fan),gpu?.temperature],
-    [t('Сеть'),'↓ '+renderSpeed(down),'↑ '+renderSpeed(up),down,up]
+    [t('Сеть'),'↓ '+renderSpeed(down),'↑ '+renderSpeed(up),down,up],
+    [t('Температура CPU'),cpuTemp==null?'—':Math.round(cpuTemp)+' °C','HWiNFO',cpuTemp],
+    [t('Мощность'),(cpuPower!=null?'CPU '+watts(cpuPower):'GPU '+watts(gpu?.power)),cpuPower!=null?'GPU · '+watts(gpu?.power):'CPU · —',cpuPower??gpu?.power],
+    ['FPS',fps==null?'—':Math.round(fps).toString(),'RTSS',fps]
   ]
 }
 
 function openMonitor(root){
   root.className='pcBoard'
   startClock()
+  $('#sensorInfo').onclick=showSources
   monitorView(root,false)
+}
+
+function showSources(){
+  const d=modal('<div class="sheetHead"><h2>Датчики</h2><button class="close" aria-label="Закрыть">×</button></div>')
+  const sensors=samples.at(-1)?.values
+  for(const [name,value,hint] of [
+    ['CPU · RAM',sensors?.[1][1],'Данные Windows'],
+    ['GPU · NVIDIA',sensors?.[2][2],'Мощность и температура зависят от драйвера NVML'],
+    ['CPU · HWiNFO',sensors?.[6][1],'Включите Shared Memory Support в HWiNFO'],
+    ['FPS · RTSS',sensors?.[8][1],'Запустите RTSS и откройте игру на ПК']
+  ]){
+    const row=el('div','sensorSource')
+    row.append(el('strong','',name),el('span','',value||'—'),el('small','tip',t(hint)))
+    d.append(row)
+  }
 }
 
 function monitorView(container,mini){
   let active=true,timer
-  const indices=mini?[0,1,2,4]:[0,1,2,3,4,5]
+  const indices=mini?[0,1,2,4]:[0,1,2,3,4,5,6,7,8]
   const elements=indices.map(index=>{
     const item=el('div','metric')
     item.style.setProperty('--tone',sensorColors[index])
@@ -467,7 +487,8 @@ function monitorView(container,mini){
     const h=canvas.height=Math.max(2,Math.round(canvas.clientHeight*scale))
     const ctx=canvas.getContext('2d')
     const last=samples.at(-1)?.time
-    const peak=i===5?Math.max(1024,...samples.flatMap(s=>s.values[5].slice(3).map(v=>v??0))):100
+    const peak=i===5?Math.max(1024,...samples.flatMap(s=>s.values[5].slice(3).map(v=>v??0))):
+      i>6?Math.max(60,...samples.map(s=>s.values[i][3]??0)):100
     if(!mini){
       ctx.strokeStyle='#97a8c633'
       ctx.lineWidth=scale
@@ -502,9 +523,11 @@ function monitorView(container,mini){
   function paint(values){
     // On systems without NVML use the space for the readings we do have.
     const noGpu=[2,3,4].every(i=>values[i][3]==null)
+    const more=!mini&&(values[6][3]!=null||values[8][3]!=null||values[7][1].startsWith('CPU '))
+    container.classList.toggle('extended',more)
     container.classList.toggle('noGpu',noGpu)
     for(const {item,label,value,hint,graph,index} of elements){
-      item.hidden=noGpu&&index>=2&&index<=4
+      item.hidden=(noGpu&&index>=2&&index<=4)||(index>5&&!more)
       if(item.hidden)continue
       const metric=values[index]
       label.textContent=mini&&index===4?'GPU °C':metric[0]

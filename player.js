@@ -69,7 +69,7 @@ function openPlayer(root){
   function clearCover(){
     if(objectUrl)URL.revokeObjectURL(objectUrl)
     img.hidden=true;img.removeAttribute('src')
-    root.querySelector('.backdrop').style.backgroundImage=''
+    root.querySelector('.backdrop').style.removeProperty('--cover')
     objectUrl=imageKey=''
   }
   async function loadCover(id){
@@ -83,7 +83,7 @@ function openPlayer(root){
       objectUrl=URL.createObjectURL(data)
       img.src=objectUrl
       img.hidden=false
-      root.querySelector('.backdrop').style.backgroundImage='url("'+objectUrl+'")'
+      root.querySelector('.backdrop').style.setProperty('--cover','url("'+objectUrl+'")')
     }catch{if(imageKey===id)imageKey=''}
   }
   function position(){

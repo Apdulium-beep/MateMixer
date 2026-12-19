@@ -11,16 +11,20 @@ using Application=System.Windows.Forms.Application;
 
 class Program {
  const int Port=48731;
- static readonly string Key=Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+ static readonly string Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MateMixer");
+ static readonly Connections Access=new(Folder);
+ static AutoMix? profiles;
  static readonly Mixer mixer=new();
- internal static readonly DeckStore Deck=new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MateMixer"));
+ internal static readonly DeckStore Deck=new(Folder);
  static WebApplication? server;
  static string Asset(string file){
  using var reader=new StreamReader(typeof(Program).Assembly.GetManifestResourceStream("MateMixer."+file)!);
  return reader.ReadToEnd();
  }
  static readonly JsonSerializerOptions json=new(JsonSerializerDefaults.Web);
- static WebApplication Start(string ip,bool test=false,DeckStore? testDeck=null){
+ static WebApplication Start(string ip,bool test=false,DeckStore? testDeck=null,Connections? testAccess=null,AutoMix? testProfiles=null){
+ var access=testAccess??Access;
+ var rules=testProfiles??profiles!;
  var b=WebApplication.CreateSlimBuilder(new WebApplicationOptions{Args=[],ContentRootPath=AppContext.BaseDirectory});
  b.Logging.ClearProviders();
  b.WebHost.ConfigureKestrel(k=>{
@@ -45,18 +49,31 @@ class Program {
  PanelFile("/themes.css","themes.css","text/css");
  PanelFile("/home.js","home.js","text/javascript");
  PanelFile("/home.css","home.css","text/css");
+ PanelFile("/studio.js","studio.js","text/javascript");
+ PanelFile("/personal.js","personal.js","text/javascript");
+ PanelFile("/locales.js","locales.js","text/javascript");
+ PanelFile("/v2.css","v2.css","text/css");
  var media=new MediaBridge();
  var monitor=new PcMonitor();
+ var obs=new ObsBridge(access);
+ var spectrum=new Spectrum();
+ app.Lifetime.ApplicationStopped.Register(spectrum.Dispose);
+ app.Lifetime.ApplicationStopped.Register(obs.Dispose);
  app.Lifetime.ApplicationStopped.Register(monitor.Dispose);
  var store=testDeck??Deck;
  var api=app.MapGroup("/api");
  api.AddEndpointFilter(async (ctx,next)=>{
  var http=ctx.HttpContext;
  http.Response.Headers.CacheControl="no-store";
- if(http.Request.Headers["X-MateMixer"].ToString()!=Key)return Results.Unauthorized();
+ if(!access.Valid(http.Request.Headers["X-MateMixer"].ToString()))return Results.Unauthorized();
  return await next(ctx);
  });
  api.MapGet("/deck",()=>store.Get());
+ api.MapGet("/ping",()=>Results.Json(new{version="2.0.0",paired=access.Options.PairKey!=null}));
+ api.MapGet("/profiles",()=>rules.Get());
+ api.MapPut("/profiles",(RuleChange change)=>rules.Put(change));
+ api.MapGet("/obs",(CancellationToken cancel)=>obs.Run(null,cancel));
+ api.MapPost("/obs",(ObsAction cmd,HttpContext ctx)=>obs.Run(cmd,ctx.RequestAborted));
  api.MapGet("/monitor",()=>Results.Json(monitor.Read()));
  api.MapGet("/icon/{id}",(string id)=>AppIcons.Get(id,mixer.ProcessPath(id),store));
  api.MapPut("/deck",(DeckChange change)=>store.Put(change));
@@ -69,16 +86,24 @@ class Program {
  try{return await media.Read(cmd)!=null ? Results.Ok() : Results.NotFound();}
  catch{return Results.Conflict();}
  });
+ string? Protocol(HttpContext ctx)=>ctx.WebSockets.IsWebSocketRequest &&
+ ctx.Request.Headers.Origin.ToString()=="http://"+ctx.Request.Host
+ ?ctx.WebSockets.WebSocketRequestedProtocols.FirstOrDefault(access.Valid):null;
+ app.MapGet("/spectrum",async (HttpContext ctx)=>{
+ var key=Protocol(ctx);
+ if(key==null){ctx.Response.StatusCode=403;return;}
+ using var ws=await ctx.WebSockets.AcceptWebSocketAsync(key);
+ await spectrum.Stream(ws,ctx.RequestAborted,()=>access.Valid(key));
+ });
  app.MapGet("/live",async (HttpContext ctx)=>{
- var req=ctx.Request;
- if(!ctx.WebSockets.IsWebSocketRequest || req.Headers.Origin.ToString()!="http://"+req.Host || !ctx.WebSockets.WebSocketRequestedProtocols.Contains(Key)){
- ctx.Response.StatusCode=403;return;}
- using var ws=await ctx.WebSockets.AcceptWebSocketAsync(Key);
+ var key=Protocol(ctx);
+ if(key==null){ctx.Response.StatusCode=403;return;}
+ using var ws=await ctx.WebSockets.AcceptWebSocketAsync(key);
  using var listener=mixer.Listen(); var buf=new byte[2048];
  var token=ctx.RequestAborted;
  var read=ws.ReceiveAsync(new ArraySegment<byte>(buf),token);
  string? error=null;
- while(!token.IsCancellationRequested){
+ while(!token.IsCancellationRequested&&access.Valid(key)){
  var bytes=JsonSerializer.SerializeToUtf8Bytes(new{channels=mixer.State(),error},json);
  error=null;
  await ws.SendAsync(bytes,System.Net.WebSockets.WebSocketMessageType.Text,true,token);
@@ -97,16 +122,23 @@ class Program {
  var temp=Directory.CreateTempSubdirectory("MateMixer-");
  var store=new DeckStore(temp.FullName);
  store.AddProgram(Environment.ProcessPath!);
- await using var host=Start("127.0.0.1",test:true,testDeck:store);
+ var testAccess=new Connections(temp.FullName);
+ var key=testAccess.Session;
+ using var testProfiles=new AutoMix(mixer,temp.FullName,false);
+ await using var host=Start("127.0.0.1",true,store,testAccess,testProfiles);
  var origin=host.Urls.Single();
  using var http=new HttpClient();
  if(!(await http.GetStringAsync(origin)).Contains("MateMixer"))throw new Exception();
- foreach(var file in new[]{"panel.js","panel.css","deck.js","controls.css","player.js","home.js","home.css","settings.js","themes.css","languages.js"})
+ foreach(var file in new[]{"panel.js","panel.css","deck.js","controls.css","player.js","home.js","home.css","settings.js","themes.css","languages.js","studio.js","personal.js","locales.js","v2.css"})
  if(await http.GetStringAsync(origin+"/"+file)!=Asset(file))throw new Exception(file);
  if((int)(await http.GetAsync(origin+"/live")).StatusCode!=403)throw new Exception();
- await ApiTest.Run(origin,Key,temp.FullName);
+ if((int)(await http.GetAsync(origin+"/spectrum")).StatusCode!=403)throw new Exception();
+#if DEBUG
+ await V2Tests.Run(origin,key);
+#endif
+ await ApiTest.Run(origin,key,temp.FullName);
  using var ws=new System.Net.WebSockets.ClientWebSocket();
- ws.Options.AddSubProtocol(Key);ws.Options.SetRequestHeader("Origin",origin);
+ ws.Options.AddSubProtocol(key);ws.Options.SetRequestHeader("Origin",origin);
  await ws.ConnectAsync(new Uri(origin.Replace("http://","ws://")+"/live"),default);
  byte[] buf=new byte[65536];
  var stats=new Dictionary<string,(string Name,double? Max)>();
@@ -146,8 +178,12 @@ class Program {
  using var single=new Mutex(true,"Local\\MateMixer48731",out var first);
  if(!first){MessageBox.Show("MateMixer уже работает. Откройте значок в трее.");return;}
  ApplicationConfiguration.Initialize();
+ using var autoProfiles=new AutoMix(mixer,Folder);
+ profiles=autoProfiles;
  var f=new Form{Text=$"MateMixer {typeof(Program).Assembly.GetName().Version!.ToString(3)}  •  Подключение",ClientSize=new(512,585),FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false,StartPosition=FormStartPosition.CenterScreen,Font=new Font("Segoe UI",10)};
- var addApp=new Button{Text="+  Добавить программу для кнопок пульта",Left=20,Top=525,Width=470,Height=40};
+ var addApp=new Button{Text="+  Добавить программу",Left=20,Top=525,Width=270,Height=40};
+ var setup=new Button{Text="Android и OBS",Left=300,Top=525,Width=190,Height=40};
+ f.Controls.Add(setup);
  void PickProgram(){
  using var picker=new OpenFileDialog{Title="Выберите программу для MateMixer",Filter="Программы и ярлыки|*.exe;*.lnk",DereferenceLinks=false};
  if(picker.ShowDialog()!=DialogResult.OK)return;
@@ -166,6 +202,16 @@ class Program {
  var auto=new CheckBox{Text="Запускать при входе в Windows",Left=20,Top=485,Width=400,Checked=run.GetValue("MateMixer")!=null};
  auto.CheckedChanged+=(_,_)=>{if(auto.Checked)run.SetValue("MateMixer","\""+Environment.ProcessPath+"\" --tray");else run.DeleteValue("MateMixer",false);};
  f.Controls.AddRange([new Label{Text="Выберите USB или доверенную домашнюю сеть",Left=20,Top=15,AutoSize=true},list,qr,url,open,copy,refresh,auto]);
+ void ShowLink(string ip){
+ url.Text=$"http://{ip}:{Port}/#{Access.QrKey}";
+ using var ms=new MemoryStream(PngByteQRCodeHelper.GetQRCode(url.Text,QRCodeGenerator.ECCLevel.M,8));
+ using var img=Image.FromStream(ms);qr.Image?.Dispose();qr.Image=new Bitmap(img);
+ }
+ setup.Click+=(_,_)=>{
+ if(list.SelectedIndex<0||url.TextLength==0)return;
+ var ip=list.SelectedItem!.ToString()!.Split(' ')[0];
+ if(Access.Configure(f,ip))ShowLink(ip);
+ };
  void Reload(){
  list.Items.Clear();list.Items.Add("127.0.0.1   •   USB (ADB) / этот компьютер");
  foreach(var n in NetworkInterface.GetAllNetworkInterfaces().Where(n=>n.OperationalStatus==OperationalStatus.Up))
@@ -180,12 +226,10 @@ class Program {
  try{
  if(server!=null)Task.Run(async()=>{await server.StopAsync(TimeSpan.FromSeconds(1));await server.DisposeAsync();}).GetAwaiter().GetResult();
  server=Task.Run(()=>Start(ip)).GetAwaiter().GetResult();
- url.Text=$"http://{ip}:{Port}/#{Key}";
- using var ms=new MemoryStream(PngByteQRCodeHelper.GetQRCode(url.Text,QRCodeGenerator.ECCLevel.M,8));
- using var img=Image.FromStream(ms);qr.Image=new Bitmap(img);
+ ShowLink(ip);
  }catch(Exception e){MessageBox.Show(e.Message);}};
  refresh.Click+=(_,_)=>Reload();
- open.Click+=(_,_)=>Process.Start(new ProcessStartInfo($"http://127.0.0.1:{Port}/#{Key}"){UseShellExecute=true});
+ open.Click+=(_,_)=>Process.Start(new ProcessStartInfo($"http://127.0.0.1:{Port}/#{Access.QrKey}"){UseShellExecute=true});
  copy.Click+=(_,_)=>{if(url.TextLength>0)Clipboard.SetText(url.Text);};
  using var tray=new NotifyIcon{Icon=SystemIcons.Application,Text="MateMixer",Visible=true,ContextMenuStrip=new()};
  void Show(){f.Show();f.WindowState=FormWindowState.Normal;f.Activate();}
@@ -196,7 +240,7 @@ class Program {
  f.FormClosing+=(_,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;f.Hide();}};
  Reload();
  // Only restore an explicitly selected, locally available private address.
- var selected=args.FirstOrDefault(a=>a.StartsWith("--interface=",StringComparison.Ordinal))?.Split('=')[1];
+ var selected=args.FirstOrDefault(a=>a.StartsWith("--interface=",StringComparison.Ordinal))?.Split('=')[1]??Access.Options.Address;
  if(selected!=null)for(int i=1;i<list.Items.Count;i++)
  if(list.Items[i]!.ToString()!.Split(' ')[0]==selected){list.SelectedIndex=i;break;}
  if(!args.Contains("--tray"))Show();Application.Run();
@@ -240,7 +284,7 @@ class Mixer{
  var v=dev.AudioEndpointVolume;
  var mic=flow==DataFlow.Capture;
  string name=dev.FriendlyName;
- if(mic)input.Start(dev.ID);
+ if(mic&&listeners>0)input.Start(dev.ID);
  var deviceMeter=Meter(()=>dev.AudioMeterInformation);
  rows.Add((()=>new(mic?"mic":"out",mic?"Микрофон":"Общий",name,Percent(v.MasterVolumeLevelScalar),v.Mute,mic ? (v.Mute ? 0 : input.Read() ?? Peak(deviceMeter)) : Peak(deviceMeter)),
  c=>{if(c.Op=="volume")v.MasterVolumeLevelScalar=c.Value/100f;else v.Mute=c.Value!=0;}));

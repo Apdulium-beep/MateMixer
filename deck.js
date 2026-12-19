@@ -36,7 +36,18 @@ const functions = {
   mute:[t('Вкл. / выкл. звук'),'#fcbb7a','M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6'],
   micMute:[t('Вкл. / выкл. микрофон'),'#ff9991','M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6']
 }
-const icons={...apps,...functions}
+const advanced={
+  macro:[t('Макрос'),'#6aecd2','M3 5h11l-3-3M14 5l-3 3M5 12h14M21 19H10l3-3M10 19l3 3'],
+  obsRecord:[t('Запись OBS'),'#ff839c','M12 2a10 10 0 1 0 .1 0M12 8a4 4 0 1 0 .1 0'],
+  obsPause:[t('Пауза записи'),'#ffb998','M8 5v14M16 5v14'],
+  obsStream:[t('Эфир OBS'),'#bd9cff','M8 7a6 6 0 0 0 0 10M16 7a6 6 0 0 1 0 10M5 4a10 10 0 0 0 0 16M19 4a10 10 0 0 1 0 16M12 10a2 2 0 1 0 .1 0'],
+  obsScene:[t('Сцена OBS'),'#7ce4ff','M2 5h20v14H2zM9 5v14M9 12h13'],
+  gameProfile:[t('Профили')+' · '+t('Игры'),'#ffac80','M3 17l2-9q1-3 4-2h6q3-1 4 2l2 9q0 3-3 1l-3-3H9l-3 3q-3 2-3-1M7 10h4M9 8v4M15 10h1'],
+  workProfile:[t('Профили')+' · '+t('Работа'),'#88c1ff','M3 7h18v13H3zM8 7V4h8v3M3 12h18M12 11v3'],
+  nightProfile:[t('Профили')+' · '+t('Ночь'),'#c8a9ff','M19 16A9 9 0 0 1 9 4a9 9 0 1 0 10 12z'],
+  standby:[t('Режим ожидания'),'#9de2ed','M12 2a10 10 0 1 0 .1 0M12 6v6l4 2']
+}
+const icons={...apps,...functions,...advanced}
 const defaults=()=>Object.entries(apps).map(([id,[label,color]])=>({action:id,icon:id,label,color,symbol:''}))
 let pageIndex=0
 function toggleMute(id){
@@ -63,7 +74,7 @@ function modal(markup){
   if(dialog.showModal)dialog.showModal()
   else dialog.setAttribute('open','')
   dialog.addEventListener('close',()=>dialog.remove())
-  dialog.querySelector('.close').onclick=()=>dialog.remove()
+  dialog.querySelector('.close').onclick=()=>dialog.close?dialog.close():dialog.remove()
   return dialog
 }
 function drawButton(parent,entry,handler){
@@ -83,6 +94,8 @@ async function openDeck(root){
     <div class="deckBar">
       <button id="addKey">＋ Добавить</button>
       <button id="editKeys">Изменить</button>
+      <button id="addMacro">Макрос</button>
+      <button id="obsStudio"><i></i>OBS</button>
       <button id="resetKeys" hidden>Сбросить</button>
       <span id="pageLabel"></span>
       <button id="prevPage" aria-label="Предыдущая страница">‹</button>
@@ -104,7 +117,7 @@ async function openDeck(root){
     pageIndex=clamp(0,pageIndex,pages-1)
     prev.disabled=!pageIndex;next.disabled=pageIndex===pages-1
     prev.hidden=next.hidden=pages===1
-    add.disabled=entries.length>=128
+    add.disabled=root.querySelector('#addMacro').disabled=entries.length>=128
     label.textContent=(editing?(t('Выберите кнопку')+' · '):'')+(pages===1?entries.length+' / 16':(pageIndex+1)+' / '+pages)
     edit.textContent=editing?t('Готово'):t('Изменить')
     reset.hidden=!editing
@@ -112,7 +125,7 @@ async function openDeck(root){
     area.replaceChildren()
     const offset=pageIndex*16
     entries.slice(offset,offset+16).forEach((entry,i)=>{
-      const b=drawButton(area,entry,()=>editing?editor(i+offset):execute(entry.action))
+      const b=drawButton(area,entry,()=>editing?editor(i+offset):runDeckEntry(entry))
       b.title=entry.label
     })
     if(!entries.length)area.textContent=t('＋ Добавить')
@@ -132,7 +145,7 @@ async function openDeck(root){
       else note(t('Не удалось сохранить'))
     }
   }
-  async function editor(index){
+  async function editor(index,macro=false){
     const fresh=index===entries.length
     try{
       const current=await api('deck')
@@ -140,7 +153,8 @@ async function openDeck(root){
       if(current.revision!==state.revision){refresh(current);note(t('Раскладка обновилась. Выберите кнопку ещё раз.'));return}
       for(const p of current.programs)actions.set(p.id,p.label)
     }catch{note(t('Нет связи с ПК'));return}
-    const item=fresh?{label:'',icon:'music',action:'music',color:apps.music[1],symbol:''}:entries[index]
+    const first=macro?'macro':'music'
+    const item=fresh?{label:'',icon:first,action:first,color:icons[first][1],symbol:''}:entries[index]
     const d=modal(`
       <div class="sheetHead"><h2>${fresh?t('Новая кнопка'):t('Изменить кнопку')}</h2><button class="close" aria-label="Закрыть">×</button></div>
       <form class="editor">
@@ -164,7 +178,8 @@ async function openDeck(root){
     for(let i=0;i<entries.length+(fresh?1:0);i++)position.add(new Option((i+1)+' · '+(entries[i]?.label||t('В конец')),i))
     action.value=item.action;caption.value=item.label||actions.get(item.action)
     color.value=item.color;icon.value=item.icon;symbol.value=item.symbol;position.value=index
-    const read=()=>({action:action.value,icon:icon.value,label:caption.value.trim(),symbol:symbol.value.trim(),color:color.value})
+    const extra=editorActions(form,action,actions,item)
+    const read=()=>({action:action.value,icon:icon.value,label:caption.value.trim(),symbol:symbol.value.trim(),color:color.value,...extra.read()})
     function previewKey(){
       preview.replaceChildren()
       const b=drawButton(preview,read(),()=>{})
@@ -176,6 +191,7 @@ async function openDeck(root){
       previousTitle=actions.get(action.value)
       icon.value=icons[action.value]?action.value:'files'
       color.value=icons[icon.value][1]
+      extra.show()
       previewKey()
     }
     form.oninput=previewKey
@@ -189,6 +205,7 @@ async function openDeck(root){
       e.preventDefault()
       const entry=read()
       if(!entry.label){caption.focus();return}
+      if(!extra.valid())return
       const updated=entries.slice()
       if(!fresh)updated.splice(index,1)
       updated.splice(Number(position.value),0,entry)
@@ -201,6 +218,9 @@ async function openDeck(root){
   prev.onclick=()=>{pageIndex--;renderDeck()}
   next.onclick=()=>{pageIndex++;renderDeck()}
   add.disabled=edit.disabled=prev.disabled=next.disabled=true
+  root.querySelector('#addMacro').disabled=true
+  root.querySelector('#addMacro').onclick=()=>editor(entries.length,true)
+  root.querySelector('#obsStudio').onclick=openObs
   add.onclick=()=>editor(entries.length)
   edit.onclick=()=>{editing=!editing;renderDeck()}
   reset.onclick=()=>{if(confirm(t('Вернуть 16 стандартных кнопок? Ваши изменения будут удалены.')))save(null,0)}
@@ -230,6 +250,11 @@ function clickSound(){
   }catch{note(t('Звуковой отклик недоступен'))}
 }
 function vibrate(pattern){
+  if(window.MateAndroid){
+    if(!MateAndroid.motor())return t('Нет вибромотора')
+    MateAndroid.pulse(Array.isArray(pattern)?-1:pattern)
+    return ''
+  }
   if(typeof navigator.vibrate!=='function')return t('В этом браузере нет поддержки вибрации.')
   try{
     if(navigator.vibrate(pattern))return ''
@@ -247,7 +272,7 @@ function tick(old,v){
   pulse(v===0||v===100?65:35)
 }
 function initTouch(){
-  const b=$('#vibration'), supported=typeof navigator.vibrate==='function'
+  const b=$('#vibration'), supported=window.MateAndroid?MateAndroid.motor():typeof navigator.vibrate==='function'
   const sync=()=>{
     b.setAttribute('aria-pressed',String((tactile&&supported)||soundFeedback))
     try{
@@ -269,7 +294,7 @@ function initTouch(){
     buzz.checked=supported&&tactile
     audio.checked=soundFeedback
     test.disabled=buzz.disabled=!supported
-    result.textContent=supported?t('Тест отправляет два длинных импульса.'):t('Этот браузер не поддерживает вибрацию. Можно включить звуковой отклик.')
+    result.textContent=supported?t('Тест отправляет два длинных импульса.'):t(window.MateAndroid?'Нет вибромотора':'Этот браузер не поддерживает вибрацию. Можно включить звуковой отклик.')
     buzz.onchange=()=>{tactile=buzz.checked;sync();if(tactile)vibrate(100);else vibrate(0)}
     audio.onchange=()=>{soundFeedback=audio.checked;sync();if(soundFeedback)clickSound()}
     test.onclick=()=>{

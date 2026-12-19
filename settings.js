@@ -37,8 +37,13 @@ function initSettings(){
       <label>Регуляторы<select name="style"></select></label>
       <label>При запуске<select name="start"></select></label>
       <label class="iconChoice">Значки Windows<input type="checkbox" name="icons"></label>
+      <label>Режим ожидания<select name="timeout"></select></label>
+      <button type="button" class="customizeLook">Свои темы и обои</button>
       <button class="save">Применить</button></form>`)
     const f=d.querySelector('form')
+    for(const n of [0,1,3,5,10,15,30])f.elements.timeout.add(new Option(n?n+' '+t('мин'):t('Выключено'),n))
+    f.elements.timeout.value=idleMinutes
+    f.querySelector('.customizeLook').onclick=()=>editLook(theme,f.elements.namedItem('style').value)
     for(const i of [4,0,1,2,3,5])f.elements.start.add(new Option(document.querySelector('nav').children[i].textContent,i))
     f.elements.start.value=prefs.start
     f.elements.icons.checked=prefs.icons
@@ -57,7 +62,10 @@ function initSettings(){
     selectStyle.value=prefs.style;f.elements.lang.value=prefs.lang
     f.onsubmit=e=>{
       e.preventDefault()
-      try{localStorage.setItem('appearance',JSON.stringify({theme,style:selectStyle.value,lang:f.elements.lang.value,start:Number(f.elements.start.value),icons:f.elements.icons.checked}))}
+      try{
+        localStorage.setItem('idleMinutes',f.elements.timeout.value)
+        localStorage.setItem('appearance',JSON.stringify({theme,style:selectStyle.value,lang:f.elements.lang.value,start:Number(f.elements.start.value),icons:f.elements.icons.checked}))
+      }
       catch{note(t('Не удалось сохранить'));return}
       location.reload()
     }

@@ -7,3 +7,13 @@ tests/node_modules/
 tests/results/
 Properties/launchSettings.json
 appsettings*.json
+*.keystore
+*.jks
+*.pfx
+*.idsig
+*.apk
+android/local.properties
+android/.gradle/
+android/build/
+.private/
+*.p12

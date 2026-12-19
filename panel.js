@@ -3,6 +3,7 @@ const $ = s => document.querySelector(s)
 const board = $('#board'), key = location.hash.slice(1)
 const clamp = (lo, x, hi) => Math.min(hi, Math.max(lo, x))
 let socket, channels = [], tab = 0, drag = null, timer
+let paused=false,reconnectTimer=0
 let signature = '', pendingLayout = false, animation = 0
 const strips = new Map()
 
@@ -19,17 +20,20 @@ function send(id, op, value = 0) {
 }
 
 function connect() {
+  if(paused)return
+  clearTimeout(reconnectTimer)
   const status = $('#statusText')
   if (!key) {
     status.textContent = t('Отсканируйте QR-код на ПК')
     return
   }
-  socket = new WebSocket('ws://' + location.host + '/live', key)
+  const live=socket = new WebSocket('ws://' + location.host + '/live', key)
   socket.onopen = () => {
     status.classList.add('online')
     status.textContent = t('В сети')
   }
   socket.onmessage = event => {
+    if(live!==socket||paused)return
     const data = JSON.parse(event.data)
     channels = data.channels
     for(const c of channels){
@@ -38,20 +42,43 @@ function connect() {
       c.detail=t(c.detail)
     }
     if(tab===1)updateMaster()
-    if (data.error) note(prefs.lang==='ru'?data.error:t('Устройство недоступно'))
-    if (!tab) render()
+    if (data.error) {activeMacro?.cancel();note(prefs.lang==='ru'?data.error:t('Устройство недоступно'))}
+    if (window.nativeActive)nativeFrame()
+    else if (!tab) render()
     if(tab===4)homeChannels()
+    if(tab===6)standbyChannels()
   }
   socket.onclose = () => {
+    if(live!==socket)return
+    activeMacro?.cancel()
     status.classList.remove('online')
     status.textContent = t('Нет связи · проверьте QR')
     drag = null
     channels = []
+    nativeFrame()
     if(tab===4)homeChannels()
+    if(tab===6)standbyChannels()
     if(tab===1)updateMaster()
     for (const strip of strips.values()) sample(strip, null, performance.now())
-    setTimeout(connect, 2500)
+    if(!paused)reconnectTimer=setTimeout(connect,2500)
   }
+}
+
+function nativeFrame(){
+  if(window.nativeActive&&window.MateAndroid)MateAndroid.volumes(JSON.stringify(mixerChannels()))
+}
+function suspendPanel(){
+  paused=true
+  clearTimeout(reconnectTimer)
+  activeMacro?.cancel()
+  socket?.close()
+  stopSpectrum()
+}
+function resumePanel(){
+  if(!paused)return
+  paused=false
+  connect()
+  syncSpectrum()
 }
 
 // The slider is linear in Windows volume units. The meter is logarithmic
@@ -311,6 +338,9 @@ function applyProfile(name,showMixer=true) {
   else note(t(name))
 }
 function select(i) {
+  stopSpectrum()
+  document.body.classList.remove('idle')
+  standbyChannels=()=>{}
   leaveHome()
   leavePlayer(); leavePlayer=()=>{}
   tab = i
@@ -321,26 +351,18 @@ function select(i) {
   Array.from($('nav').children).forEach((b,j) => b.classList.toggle('on', i === j))
   board.setAttribute('aria-label', $('nav').children[i].textContent)
   $('#count').hidden = i !== 0
+  $('#sensorInfo').hidden=i!==5
   $('#layoutEdit').hidden=i!==4
   $('#clock').hidden=i!==4&&i!==5
   if (!i) { render(); return }
   const grid = document.createElement('div')
   grid.className = 'grid'
   board.append(grid)
-  if (i === 1) openPlayer(grid)
+  if (i === 1) {openPlayer(grid);playerSpectrum(grid)}
   if (i === 3) openDeck(grid)
   if (i === 4) openHome(grid)
   if (i === 5) openMonitor(grid)
-  if (i === 2) for (const name of ['Игры','Работа','Ночь']) {
-    button(grid,(t('Применить')+' · ') + t(name), () => applyProfile(name))
-    button(grid,(t('Сохранить')+' · ') + t(name), () => {
-      if (!channels.length || socket.readyState !== 1) return
-      if (confirm(t('Сохранить')+' · '+t(name)+'?')) {
-        localStorage.setItem('mix'+name, JSON.stringify(channels))
-        note(t('Сохранено'))
-      }
-    })
-  }
+  if (i === 2) openProfiles(grid)
 }
 
 Array.from($('nav').children).forEach((b,i) => { b.onclick = () => select(i) })
@@ -360,7 +382,7 @@ document.addEventListener('fullscreenchange', () => {
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(layout).observe(board)
 else window.addEventListener('resize', layout)
 $('#count').onclick=editPins
-initSettings();initTouch(); select(prefs.start); connect()
+initSettings();initTouch();initPersonal();select(prefs.start);connect()
 
 
 
