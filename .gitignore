@@ -1,0 +1,9 @@
+bin/
+obj/
+dist/
+platform-tools.zip
+test.json
+tests/node_modules/
+tests/results/
+Properties/launchSettings.json
+appsettings*.json
