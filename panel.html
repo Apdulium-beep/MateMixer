@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="themes.css">
   <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="v2.css">
+  <link rel="stylesheet" href="motion.css">
+  <script defer src="motion.js"></script>
   <script defer src="languages.js"></script>
   <script defer src="locales.js"></script>
   <script defer src="settings.js"></script>
@@ -36,6 +38,7 @@
     <button id="count" title="Каналы"></button>
     <button id="sensorInfo" hidden>Датчики</button>
     <button id="layoutEdit" hidden><svg viewBox="0 0 24 24"><path d="m4 15 12-12 5 5-12 12-6 1zM14 5l5 5"/></svg><span>Виджеты</span></button>
+    <canvas id="ribbon" aria-hidden="true" width="0" height="0"></canvas>
     <time id="clock" hidden></time>
     <span id="statusText" role="status">Подключение…</span>
     <button id="sleepNow" title="Режим ожидания" aria-label="Режим ожидания"><svg viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/></svg></button>

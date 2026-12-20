@@ -9,7 +9,7 @@ static class ApiTest {
             Check((await client.GetAsync(path)).StatusCode==HttpStatusCode.Unauthorized,"Authorization "+path);
         client.DefaultRequestHeaders.Add("X-MateMixer",key);
         var ping=await client.GetFromJsonAsync<JsonElement>("ping");
-        Check(ping.GetProperty("version").GetString()=="2.0.0"&&!ping.GetProperty("paired").GetBoolean(),"App ping");
+        Check(ping.GetProperty("version").GetString()=="2.1.0"&&!ping.GetProperty("paired").GetBoolean(),"App ping");
         Check((await client.GetAsync("obs")).StatusCode==HttpStatusCode.Conflict,"OBS opt-in");
         using(var equalizer=new System.Net.WebSockets.ClientWebSocket()){
             equalizer.Options.AddSubProtocol(key);
@@ -82,7 +82,7 @@ static class ApiTest {
         Check((await client.PutAsJsonAsync("profiles",new RuleChange(0,[]))).StatusCode==HttpStatusCode.Conflict,"Rule revision");
         Check((await client.PutAsJsonAsync("profiles",new RuleChange(1,[]))).IsSuccessStatusCode,"Remove rule");
         File.Delete(Path.Combine(folder,"auto-profiles.json"));
-        Console.WriteLine("2.0: ping, OBS opt-in, profiles, macro validation and roundtrip OK");
+        Console.WriteLine("Ping, OBS opt-in, profiles, macro validation and roundtrip OK");
         File.Delete(Path.Combine(folder,"layout.json"));File.Delete(Path.Combine(folder,"programs.json"));Directory.Delete(folder);
         Console.WriteLine("Deck: authentication, save, revision, validation, reset OK");
         Check(MediaBridge.ClampPosition(59,10,1,60)==60 && MediaBridge.ClampPosition(1,2,1.5,60)==4,"Position");

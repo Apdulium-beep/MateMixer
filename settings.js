@@ -38,9 +38,11 @@ function initSettings(){
       <label>При запуске<select name="start"></select></label>
       <label class="iconChoice">Значки Windows<input type="checkbox" name="icons"></label>
       <label>Режим ожидания<select name="timeout"></select></label>
+      <label class="lighting">Подсветка и анимации<select name="motion"></select></label>
       <button type="button" class="customizeLook">Свои темы и обои</button>
       <button class="save">Применить</button></form>`)
     const f=d.querySelector('form')
+    ambience.settings(d,f)
     for(const n of [0,1,3,5,10,15,30])f.elements.timeout.add(new Option(n?n+' '+t('мин'):t('Выключено'),n))
     f.elements.timeout.value=idleMinutes
     f.querySelector('.customizeLook').onclick=()=>editLook(theme,f.elements.namedItem('style').value)
@@ -64,6 +66,7 @@ function initSettings(){
       e.preventDefault()
       try{
         localStorage.setItem('idleMinutes',f.elements.timeout.value)
+        ambience.save(f)
         localStorage.setItem('appearance',JSON.stringify({theme,style:selectStyle.value,lang:f.elements.lang.value,start:Number(f.elements.start.value),icons:f.elements.icons.checked}))
       }
       catch{note(t('Не удалось сохранить'));return}

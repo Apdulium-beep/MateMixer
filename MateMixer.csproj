@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);dist/**;tests/**;android/**;.private/**</DefaultItemExcludes>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework><UseWindowsForms>true</UseWindowsForms><OutputType>WinExe</OutputType>
     <DefineConstants Condition="'$(TransportTest)'=='true'">$(DefineConstants);TRANSPORT_TEST</DefineConstants>
@@ -13,7 +13,7 @@
     <Compile Include="tests/TransportTest.cs" Condition="'$(TransportTest)'=='true'"/>
     <Compile Include="tests/V2Tests.cs" Condition="'$(Configuration)'=='Debug'"/>
     <EmbeddedResource Include="panel.html;panel.css;panel.js;deck.js;controls.css;player.js;settings.js;languages.js;themes.css;home.js;home.css"/>
-    <EmbeddedResource Include="studio.js;personal.js;v2.css;locales.js"/>
+    <EmbeddedResource Include="studio.js;personal.js;v2.css;locales.js;motion.css;motion.js"/>
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
   </ItemGroup>

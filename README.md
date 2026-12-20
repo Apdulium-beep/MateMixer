@@ -1,6 +1,6 @@
 <div align="center">
 
-# MateMixer 2.0
+# MateMixer 2.1
 
 **A touch mixer, media player and shortcut deck for your Windows PC.**
 
@@ -9,7 +9,7 @@
 ![Languages](https://img.shields.io/badge/panel_languages-8-0E8278?style=flat-square)
 ![Connection](https://img.shields.io/badge/Wi--Fi_%2B_USB-local-303844?style=flat-square)
 
-[**Windows x64 ZIP**](https://github.com/Apdulium-beep/MateMixer/releases/download/v2.0.0/MateMixer-v2.0.0-win-x64.zip) · [**Android APK**](https://github.com/Apdulium-beep/MateMixer/releases/download/v2.0.0/MateMixer-v2.0.0-android.apk) · [Инструкция на русском](README.ru.md) · [Report an issue](https://github.com/Apdulium-beep/MateMixer/issues)
+[**Windows x64 ZIP**](https://github.com/Apdulium-beep/MateMixer/releases/download/v2.1.0/MateMixer-v2.1.0-win-x64.zip) · [**Android APK**](https://github.com/Apdulium-beep/MateMixer/releases/download/v2.1.0/MateMixer-v2.1.0-android.apk) · [Инструкция на русском](README.ru.md) · [Report an issue](https://github.com/Apdulium-beep/MateMixer/issues)
 
 [![Home in Liquid Glass with music, app volume, microphone, system graphs and shortcuts](docs/home.png)](docs/home.png)
 
@@ -17,7 +17,13 @@
 
 Turn down your game, mute the mic and skip a track without leaving the game window. MateMixer runs in the Windows tray. Scan its QR code to open the controls on your tablet in landscape orientation.
 
-## New in 2.0
+## New in 2.1
+
+The light ribbon moves even in silence. Music lifts the wave and each channel glows with its own audio level. The meters and spectrum still show only real audio. In standby the wave runs below the clock and player.
+
+Open **Settings → Lighting & motion** to preview **Soft**, **Live** (default), **Vivid** or **Off**. Apply your choice to save it for this device and its native Android mixer. System reduced motion turns off the effects. Update both the Windows host and Android app for the full set of effects.
+
+## Features
 
 **Android companion** · Install the signed APK on Android 8 or later. Open MateMixer on Windows, select your private address and scan its QR code inside the app. You can paste the link instead. Tap **Android** in the panel for the native multitouch mixer. Use **Panel** to return to the shared WebView dashboard. Android Back opens connection controls. A current Android System WebView is recommended. Physical vibration requires a vibration motor.
 
@@ -99,11 +105,12 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 dotnet bin/Release/net10.0-windows10.0.19041.0/win-x64/MateMixer.dll --test
 ```
 
-For browser checks install Node.js and Microsoft Edge, then run these commands from the project root. The last two tests refresh the gallery using demo data. They use built-in symbols when local demo icons are unavailable.
+For browser checks install Node.js and Microsoft Edge, then run these commands from the project root. The last three tests refresh the gallery using demo data. They use built-in symbols when local demo icons are unavailable.
 
 ```powershell
 npm ci --prefix tests
 node tests/panel.test.cjs
+node tests/lighting.cjs
 node tests/themes.cjs
 node tests/home.cjs
 node tests/v2.cjs

@@ -35,6 +35,10 @@ OBS отклонил команду|OBS rejected the command|OBS rechazó la ord
 Вернуться|Back|Volver|Voltar|Zurück|Retour|返回|戻る
 мин|min|min|min|Min.|min|分钟|分
 Выключено|Off|Desactivado|Desativado|Aus|Désactivé|关闭|オフ
+Подсветка и анимации|Lighting & motion|Iluminación y animaciones|Iluminação e animações|Licht und Animationen|Éclairage et animations|灯光与动画|照明とアニメーション
+Мягкая|Soft|Suave|Suave|Sanft|Doux|柔和|ソフト
+Живая|Live|Dinámica|Dinâmica|Lebendig|Dynamique|灵动|ライブ
+Яркая|Vivid|Intensa|Intensa|Intensiv|Intense|鲜艳|鮮やか
 Датчики|Sensors|Sensores|Sensores|Sensoren|Capteurs|传感器|センサー
 Температура CPU|CPU temperature|Temperatura CPU|Temperatura da CPU|CPU-Temperatur|Température CPU|处理器温度|CPU 温度
 Мощность|Power|Potencia|Potência|Leistung|Puissance|功耗|消費電力

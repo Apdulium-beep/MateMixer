@@ -1,0 +1,86 @@
+/* Decorative light never changes a control's hit area or meter geometry. */
+#ribbon,#horizon{pointer-events:none}
+#ribbon{width:0;min-width:0;flex:1 1 0;height:clamp(28px,5.6vh,46px)}
+#horizon{position:fixed;bottom:-1.6vh;left:0;width:100%;height:12vh;opacity:.8}
+@media(max-width:700px){#ribbon{display:none}}
+.appearance .lighting{grid-column:1/-1}
+:root{--cycle:4.7s}
+[data-motion=soft]{--cycle:7.8s}
+[data-motion=vivid]{--cycle:3.3s}
+[data-theme=paper] body{--edge:#157e73}
+[data-theme=glass] body{--edge:#9cfff5}
+.pcBoard .metric,nav .on,.transport [data-op=toggle]{position:relative}
+
+@keyframes glide{
+  from{transform:translateX(0);opacity:calc(.48 * var(--glow))}
+  55%{opacity:var(--glow)}
+  to{transform:translateX(170%);opacity:calc(.62 * var(--glow))}
+}
+@keyframes breathe{
+  from{opacity:calc(.09 * var(--glow));transform:scaleX(.72)}
+  to{opacity:calc(.36 * var(--glow));transform:scaleX(1)}
+}
+@keyframes reflect{
+  0%,12%{background-position:100% 50%}
+  75%,100%{background-position:0 50%}
+}
+@keyframes beacon{
+  from{opacity:calc(.32 * var(--glow));transform:scale(.82)}
+  to{opacity:var(--glow);transform:scale(1)}
+}
+@keyframes revolve{to{transform:rotate(360deg)}}
+
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion=off]) #statusText.online:before{
+    box-shadow:0 0 5px currentColor,0 0 12px currentColor;
+    animation:beacon calc(var(--cycle) * .5) ease-in-out infinite alternate
+  }
+  :root:not([data-motion=off]) :is(nav .on,.coverBox):after{
+    content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+    background:linear-gradient(112deg,transparent 39%,#fff5 50%,transparent 61%) 100% 50%/300% 100%;
+    opacity:var(--glow);animation:reflect calc(var(--cycle) * 1.65) ease-in-out infinite
+  }
+  :root:not([data-motion=off]) .coverBox:after{
+    opacity:calc(.28 * var(--glow));animation-duration:calc(var(--cycle) * 2.4);animation-delay:-4s
+  }
+  :root:not([data-motion=off]) .nowPlaying:has(#playStatus.live) [data-op=toggle]:after{
+    content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
+    box-shadow:0 0 12px #fff8,0 0 25px var(--mint);animation:beacon calc(var(--cycle) * .64) ease-in-out alternate infinite
+  }
+  :is(article,.widget,.metric,.profileItem,.deck button):nth-child(2n){--delay:-1.7s}
+  :is(article,.widget,.metric,.profileItem,.deck button):nth-child(3n){--delay:-3.1s}
+  :is(article,.widget,.metric,.profileItem,.deck button):nth-child(4n){--delay:-5.5s}
+  :is(article,.widget,.metric,.profileItem,.deck button):nth-child(5n){--delay:-6.7s}
+  :root:not([data-motion=off]) #board :is(article:not(.muted),.widget:not(.keysCard,.playerCard),.pcBoard .metric,.profileItem):after{
+    --light:var(--c,var(--tone,var(--edge,var(--mint))));
+    content:'';position:absolute;top:0;left:9.5%;width:30%;height:2px;pointer-events:none;border-radius:50%;
+    background:linear-gradient(90deg,transparent,var(--light) 44%,#fff 50%,var(--light) 56%,transparent);
+    box-shadow:0 2px 10px var(--light);
+    animation:glide var(--cycle) ease-in-out var(--delay,0s) infinite alternate
+  }
+  :root:not([data-motion=off]) article:not(.muted):before{
+    content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 0,var(--c),transparent 65%);
+    opacity:calc(var(--glow) * (.09 + .27 * var(--signalLight,0)));transition:opacity .16s
+  }
+  :root:not([data-motion=off]) :is(.quickRow:not(.isMuted) .quickMute,article:not(.muted) .level):before{
+    content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+    box-shadow:0 0 16px var(--accent,var(--c));
+    opacity:calc(var(--glow) * (.23 + .77 * var(--signalLight,0)));transition:opacity .16s
+  }
+  .quickRow .quickMute{position:relative}
+  [data-control=dial]:not([data-motion=off]) article:not(.muted) .ruler:before{
+    content:'';position:absolute;inset:-4%;border-radius:50%;pointer-events:none;opacity:var(--glow);
+    background:conic-gradient(transparent 62%,var(--c) 80%,transparent 81%);
+    -webkit-mask:radial-gradient(closest-side,transparent 95%,black 97%);
+    mask:radial-gradient(closest-side,transparent 95%,black 97%);
+    animation:revolve calc(var(--cycle) * 2) linear var(--delay,0s) infinite
+  }
+  :root:not([data-motion=off]) .deck:not(.editing) button:before{
+    animation:breathe var(--cycle) ease-in-out var(--delay,0s) infinite alternate
+  }
+  :root:not([data-motion=off]) .deck:not(.editing) button:after{
+    animation:beacon var(--cycle) ease-in-out var(--delay,0s) infinite alternate
+  }
+}
+:root.lightingPaused body *:before,:root.lightingPaused body *:after{animation-play-state:paused!important}

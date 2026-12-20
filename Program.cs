@@ -53,6 +53,8 @@ class Program {
  PanelFile("/personal.js","personal.js","text/javascript");
  PanelFile("/locales.js","locales.js","text/javascript");
  PanelFile("/v2.css","v2.css","text/css");
+ PanelFile("/motion.css","motion.css","text/css");
+ PanelFile("/motion.js","motion.js","text/javascript");
  var media=new MediaBridge();
  var monitor=new PcMonitor();
  var obs=new ObsBridge(access);
@@ -69,7 +71,7 @@ class Program {
  return await next(ctx);
  });
  api.MapGet("/deck",()=>store.Get());
- api.MapGet("/ping",()=>Results.Json(new{version="2.0.0",paired=access.Options.PairKey!=null}));
+ api.MapGet("/ping",()=>Results.Json(new{version=typeof(Program).Assembly.GetName().Version!.ToString(3),paired=access.Options.PairKey!=null}));
  api.MapGet("/profiles",()=>rules.Get());
  api.MapPut("/profiles",(RuleChange change)=>rules.Put(change));
  api.MapGet("/obs",(CancellationToken cancel)=>obs.Run(null,cancel));
@@ -129,7 +131,7 @@ class Program {
  var origin=host.Urls.Single();
  using var http=new HttpClient();
  if(!(await http.GetStringAsync(origin)).Contains("MateMixer"))throw new Exception();
- foreach(var file in new[]{"panel.js","panel.css","deck.js","controls.css","player.js","home.js","home.css","settings.js","themes.css","languages.js","studio.js","personal.js","locales.js","v2.css"})
+ foreach(var file in new[]{"panel.js","panel.css","deck.js","controls.css","player.js","home.js","home.css","settings.js","themes.css","languages.js","studio.js","personal.js","locales.js","v2.css","motion.js","motion.css"})
  if(await http.GetStringAsync(origin+"/"+file)!=Asset(file))throw new Exception(file);
  if((int)(await http.GetAsync(origin+"/live")).StatusCode!=403)throw new Exception();
  if((int)(await http.GetAsync(origin+"/spectrum")).StatusCode!=403)throw new Exception();

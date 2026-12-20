@@ -41,7 +41,8 @@ public final class MainActivity extends Activity {
     private volatile boolean feedback=true;
     int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
     String tr(String ru,String en){return "ru".equals(Locale.getDefault().getLanguage())?ru:en;}
-    private String appName(){return "MateMixer   /   2.0";}
+    volatile int lightLevel=78;
+    private String appName(){return "MateMixer   /   2.1";}
     private void fullscreen(){
         getWindow().getDecorView().setSystemUiVisibility(5894);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -191,6 +192,7 @@ private final class Bridge {
             else if(ms==0)vibrator.cancel();
             else vibrator.vibrate(VibrationEffect.createOneShot(Math.min(110,Math.max(8,ms)),VibrationEffect.DEFAULT_AMPLITUDE));
         }
+        @JavascriptInterface public void lighting(int amount){lightLevel=Math.max(0,Math.min(100,amount));}
         @JavascriptInterface public void openMixer(boolean enabled){feedback=enabled;ui.post(()->{if(web!=null&&nativePane==null)showMixer();});}
         @JavascriptInterface public void volumes(String json){
             if(json!=null&&json.length()<=131072)ui.post(()->{if(nativeMixer!=null)nativeMixer.frame(json);});

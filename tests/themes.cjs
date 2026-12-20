@@ -26,7 +26,12 @@ const url=require('node:url').pathToFileURL(path.resolve(__dirname,'../panel.htm
  await p.reload()
  await p.evaluate(()=>demo(6))
  await p.waitForTimeout(80)
- if(style==='auto'){await p.evaluate(()=>{window.timer=setInterval(()=>demo(6),40)});await p.screenshot({path:'docs/'+theme+'.png'});await p.evaluate(()=>clearInterval(window.timer))}
+ if(style==='auto'){
+   await p.evaluate(()=>{window.timer=setInterval(()=>demo(6),40)})
+   await p.waitForTimeout(350)
+   await p.screenshot({path:'docs/'+theme+'.png'})
+   await p.evaluate(()=>clearInterval(window.timer))
+ }
  await p.locator('#prefs').click()
  assert.equal(await p.locator('.sheet h2').textContent(),'Settings')
  await p.locator('.close').click()

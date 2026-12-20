@@ -91,6 +91,7 @@ function startStandby(){
   tab=6
   drag=null;strips.clear()
   document.body.classList.add('idle')
+  ambience.page(6)
   board.setAttribute('aria-label',t('Режим ожидания'))
   const root=el('div','standbyBoard')
   board.replaceChildren(root)
@@ -136,7 +137,10 @@ function initPersonal(){
     const native=$('#full')
     native.innerHTML=iconUse('mix')+'<span>Android</span>'
     native.setAttribute('aria-label',t('Микшер Android'))
-    native.onclick=()=>MateAndroid.openMixer(tactile)
+    native.onclick=()=>{
+      MateAndroid.lighting?.(ambience.intensity())
+      MateAndroid.openMixer(tactile)
+    }
   }
   const touched=()=>{lastTouch=performance.now()}
   for(const name of ['pointerdown','pointerup','keydown','input'])document.addEventListener(name,touched,true)
@@ -254,6 +258,7 @@ function editLook(theme,style){
       localStorage.setItem('customLook',JSON.stringify(choice))
       const appearance=document.querySelector('.appearance')
       localStorage.setItem('idleMinutes',appearance.elements.timeout.value)
+      ambience.save(appearance)
       localStorage.setItem('appearance',JSON.stringify({...prefs,lang:appearance.elements.lang.value,icons:appearance.elements.icons.checked,
         start:+appearance.elements.start.value,theme:choice.theme,style:choice.style}))
       location.reload()

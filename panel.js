@@ -42,6 +42,7 @@ function connect() {
       c.detail=t(c.detail)
     }
     if(tab===1)updateMaster()
+    ambience.signal(channels)
     if (data.error) {activeMacro?.cancel();note(prefs.lang==='ru'?data.error:t('Устройство недоступно'))}
     if (window.nativeActive)nativeFrame()
     else if (!tab) render()
@@ -55,11 +56,15 @@ function connect() {
     status.textContent = t('Нет связи · проверьте QR')
     drag = null
     channels = []
+    ambience.signal(channels)
     nativeFrame()
     if(tab===4)homeChannels()
     if(tab===6)standbyChannels()
     if(tab===1)updateMaster()
-    for (const strip of strips.values()) sample(strip, null, performance.now())
+    for (const strip of strips.values()) {
+      sample(strip, null, performance.now())
+      ambience.light(strip.a,{peak:0})
+    }
     if(!paused)reconnectTimer=setTimeout(connect,2500)
   }
 }
@@ -69,6 +74,7 @@ function nativeFrame(){
 }
 function suspendPanel(){
   paused=true
+  ambience.sync()
   clearTimeout(reconnectTimer)
   activeMacro?.cancel()
   socket?.close()
@@ -77,6 +83,7 @@ function suspendPanel(){
 function resumePanel(){
   if(!paused)return
   paused=false
+  ambience.sync()
   connect()
   syncSpectrum()
 }
@@ -315,6 +322,7 @@ function render() {
     if (drag?.track !== s.track) paintVolume(s, c.volume)
     sample(s, c.peak, now)
     paintMute(s, c)
+    ambience.light(s.a,c)
   }
 }
 
@@ -338,6 +346,7 @@ function applyProfile(name,showMixer=true) {
   else note(t(name))
 }
 function select(i) {
+  ambience.page(i)
   stopSpectrum()
   document.body.classList.remove('idle')
   standbyChannels=()=>{}
@@ -382,7 +391,7 @@ document.addEventListener('fullscreenchange', () => {
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(layout).observe(board)
 else window.addEventListener('resize', layout)
 $('#count').onclick=editPins
-initSettings();initTouch();initPersonal();select(prefs.start);connect()
+initSettings();initTouch();initPersonal();ambience.init();select(prefs.start);connect()
 
 
 

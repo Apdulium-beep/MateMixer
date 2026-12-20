@@ -20,7 +20,7 @@ $classes="$build/classes"
 $dex="$build/dex"
 $lib="$work/core-3.5.3.jar"
 $unsigned="$build/unsigned.apk"
-$output="$work/MateMixer-v2.0.0-android.apk"
+$output="$work/MateMixer-v2.1.0-android.apk"
 $store="$private/matemixer.p12"
 $secret="$private/android-password.dpapi"
 New-Item -ItemType Directory -Force -Path $work,$classes,$dex,$private | Out-Null

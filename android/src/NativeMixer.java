@@ -74,6 +74,8 @@ final class NativeMixer extends View {
             if(score>best){best=score;rows=i;}
         }
         float h=(float)getHeight()/rows;
+        float glow=android.animation.ValueAnimator.areAnimatorsEnabled()?host.lightLevel*.01f:0;
+        double time=android.os.SystemClock.uptimeMillis()*.001*(.36+.65*glow);
         int index=0;
         for(int row=0;row<rows;row++){
             int length=(n-index+rows-row-1)/(rows-row);
@@ -94,6 +96,19 @@ final class NativeMixer extends View {
                 s.bottom=s.button-24*scale;
                 float x=cx-r.width()*.09f,thick=6*scale;
                 float handle=s.bottom-(s.bottom-s.top)*s.volume/100f;
+                if(glow>0&&!s.mute){
+                    double phase=time-index*1.1;
+                    float center=cx+r.width()*.22f*(float)Math.sin(phase);
+                    float half=r.width()*.13f;
+                    float pulse=.5f+.5f*(float)Math.cos(phase*1.4);
+                    brush.setColor(color);
+                    brush.setAlpha((int)(glow*(128+62*pulse+65*s.peak)));
+                    c.drawRoundRect(center-half,r.top,center+half,r.top+2*scale,scale,scale,brush);
+                    brush.setAlpha((int)(glow*(22+20*pulse+52*s.peak)));
+                    c.drawCircle(x,handle,(17+3*pulse+3*s.peak)*scale,brush);
+                    brush.setAlpha((int)(glow*(9+14*pulse+21*s.peak)));
+                    c.drawCircle(x,handle,(22+3*pulse+4*s.peak)*scale,brush);
+                }
                 card(c,new RectF(x-thick,s.top,x+thick,s.bottom),thick,0xff080e1a);
                 card(c,new RectF(x-thick,handle,x+thick,s.bottom),thick,color);
                 brush.setColor(color);c.drawCircle(x,handle,13*scale,brush);

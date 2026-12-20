@@ -230,6 +230,7 @@ function quickMix(cell,mic){
     volume.onchange=volume.onpointerup=volume.onpointercancel=volume.onlostpointercapture=()=>{held=dragging=false}
     return current=>{
       if(!current)return
+      ambience.light(row,current)
       if(!held)draw(current.volume)
       if(muted!==current.mute){
         muted=current.mute
