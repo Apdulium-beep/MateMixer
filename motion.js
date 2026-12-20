@@ -1,5 +1,55 @@
 'use strict'
 
+// The shared dash length is normalized to one lap, even on very wide tiles.
+function traceLauncher(button){
+  const edge=document.createElement('i')
+  edge.className='launchTrace'
+  edge.setAttribute('aria-hidden','true')
+  edge.innerHTML='<svg>'+'<rect width="100%" height="100%" pathLength="100"/>'.repeat(4)+'</svg>'
+  edge.style.setProperty('--phase',((button.parentElement.children.length*.382)%1).toFixed(3))
+  button.append(edge)
+}
+
+// Ignore the transparent margins. Choose a populated, vivid RGB cluster
+// instead of averaging e.g. a red and green logo into brown.
+const sampledTones=new Map()
+function iconTone(image){
+  if(sampledTones.has(image.src))return sampledTones.get(image.src)
+  try{
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=24
+    const ctx=canvas.getContext('2d')
+    ctx.drawImage(image,0,0,24,24)
+    const data=ctx.getImageData(0,0,24,24).data
+    const bins=new Map()
+    let white=0
+    for(let i=0;i<data.length;i+=4){
+      const r=data[i],g=data[i+1],b=data[i+2],a=data[i+3]
+      if(a<120)continue
+      const high=Math.max(r,g,b),chroma=high-Math.min(r,g,b)
+      if(chroma<28||high<60){
+        if(high>205)white++
+        continue
+      }
+      const index=(r>>5)*64+(g>>5)*8+(b>>5)
+      const bin=bins.get(index)||[0,0,0,0]
+      const w=chroma*(high+64)*a/255
+      bin[0]+=w;bin[1]+=w*r;bin[2]+=w*g;bin[3]+=w*b
+      bins.set(index,bin)
+    }
+    const best=[...bins.values()].sort((a,b)=>b[0]-a[0])[0]
+    let tone=white>8?'#ecf6ff':null
+    if(best){
+      const rgb=best.slice(1).map(v=>v/best[0])
+      const scale=255/Math.max(...rgb)
+      tone='rgb('+rgb.map(v=>Math.round(20+v*scale*.92)).join(',')+')'
+    }
+    if(sampledTones.size>=192)sampledTones.delete(sampledTones.keys().next().value)
+    sampledTones.set(image.src,tone)
+    return tone
+  }catch{return null}
+}
+
 // Ambient light is decorative. Only real Windows samples drive the meters.
 const ambience=(()=>{
   const levels={off:0,soft:.44,live:.78,vivid:1}

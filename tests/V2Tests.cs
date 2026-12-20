@@ -10,10 +10,20 @@ using NAudio.Dsp;
 static class V2Tests {
     static void Check(bool success,string what){if(!success)throw new Exception(what);}
     public static async Task Run(string origin,string key){
+        VerifyInbox();
         VerifySpectrum();
         VerifyTelemetry();
         VerifyProfiles();
         await VerifyObsAndPairing();
+    }
+    static void VerifyInbox(){
+        var names=WindowsInbox.Format(42,1234,"  Calendar ",["Private","hidden"],false);
+        Check(names is {Id:42,Time:1234,App:"Calendar",Title:"",Body:""},"No message text in app-only mode");
+        var full=WindowsInbox.Format(13,1234,null,["Heading","Heading","a\nb","",new string('c',500)],true);
+        Check(full is {App:"",Title:"Heading"}&&full.Body.StartsWith("a b · ")&&full.Body.Length<=421,"Notification extraction");
+        var clipped=WindowsInbox.Format(1,100,"App",[new string('A',139)+"🎧📬"],true);
+        Check(clipped.Title.EndsWith("A…"),"Notification Unicode truncation");
+        Console.WriteLine("Notification redaction, line cleanup and preview limits OK");
     }
     static void VerifySpectrum(){
         var block=new Complex[Spectrum.Block];
@@ -117,7 +127,11 @@ static class V2Tests {
             var old=config.QrKey;
             var reload=new Connections(folder.FullName);
             Check(reload.Valid(old)&&!reload.Valid(config.Session)&&reload.Options.ObsPassword==password,"DPAPI and reconnect");
+            Check(reload.Options.Notices==NoticeMode.Off,"Sharing should start disabled");
+            config.SaveNotices(NoticeMode.Apps);
+            Check(config.Valid(old)&&config.Options.ObsPassword==password,"Notifications preserve QR and OBS");
             config.Save(true,"127.0.0.1",true,port,"invalid",true);
+            Check(new Connections(folder.FullName).Options.Notices==NoticeMode.Apps,"Stored notification choice survives setup");
             Check(!config.Valid(old)&&config.Valid(config.QrKey),"Key rotation");
             using var obs=new ObsBridge(config);
             Check((await obs.Run(null,default) as IStatusCodeHttpResult)?.StatusCode==403,"Mock OBS rejects wrong password");

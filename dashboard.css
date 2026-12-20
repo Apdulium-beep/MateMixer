@@ -1,0 +1,152 @@
+/* Follow the widget box, including resized, reordered and full-width layouts. */
+.homeBoard .inboxCard{
+  --line:#91acc42c;--sub:#b9c9de;--highlight:var(--mint);
+  padding:clamp(6px,1.4vh,18px) clamp(9px,1.55vw,24px);
+  background:radial-gradient(ellipse at 0% 0%,#1d4f5659,transparent 72%),linear-gradient(145deg,#1d293b,#151d28)
+}
+.homeBoard .inboxCard button{background:transparent;border:0;padding:0;gap:7px;min-width:0;min-height:0}
+.inboxHead,.sourceTabs,.noticeBy,.noticeSource,.noticePages{display:flex;align-items:center}
+.inboxHead{justify-content:space-between;gap:8px;gap:2cqw;flex:none;margin-bottom:min(2.4cqh,8px)}
+.inboxHead .inboxTitle{font-size:clamp(14px,3.2cqw,22px);letter-spacing:-.02em;min-height:34px}
+.inboxTitle svg,.inboxSettings svg{color:var(--highlight)}
+.inboxTitle strong,.noticeCopy strong{font-weight:650}
+.inboxTitle strong,.noticeCopy>*,.noticeBy strong,.audioLabel,.noticeEmpty>*{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.noticeCount:not(:empty){border-radius:1em;font-size:.74em;line-height:1.55;min-width:1.55em;padding-inline:.35em;color:var(--highlight);background:#8acccc26}
+.sourceTabs{margin-left:auto;background:#08142855;padding:3px;border-radius:20px;gap:1px}
+.homeBoard .inboxCard .sourceTabs button{font-size:12px;padding:4px 8px;height:30px}
+.homeBoard .inboxCard .sourceTabs button{
+  font-size:clamp(11px,2.2cqw,15px);height:clamp(28px,6cqw,35px);gap:.33em;
+  padding-inline:max(7px,1.8cqw);font-weight:550;border-radius:20px;color:var(--sub)
+}
+.homeBoard .inboxCard .sourceTabs button[aria-pressed=true]{background:var(--highlight);color:#08241f}
+.sourceTabs svg{width:1.16em;height:1.16em}
+.inboxHead .inboxSettings{width:34px;height:34px;flex:none}
+.noticeList{display:flex;flex-direction:column;flex:1;min-height:0}
+.noticeRow,.noticeEmpty{flex:1;max-width:100%}
+.homeBoard .inboxCard .noticeRow{
+  max-height:96px;justify-content:flex-start;gap:clamp(8px,2.1cqw,20px);
+  border-top:1px solid var(--line);border-radius:0;text-align:left;font-size:clamp(12px,2.7cqw,18px)
+}
+.noticeIcon{
+  height:2.6em;aspect-ratio:1;border-radius:32%;flex:none;display:grid;place-items:center;
+  color:#90e2ff;background:linear-gradient(140deg,#46cbff33,#369ce612);border:1px solid #68d5ff3d
+}
+.noticeIcon.tablet{color:#d1b3ff;background:linear-gradient(140deg,#b585ff38,#9075f518);border-color:#caadff38}
+.noticeCopy{display:flex;flex-direction:column;min-width:0;gap:.22em;flex:1}
+.noticeCopy span,.noticeRow time{font-weight:400;color:var(--sub);font-size:.92em}
+.noticeRow time{font-size:.82em;font-variant-numeric:tabular-nums}
+@keyframes arriving{from{background-color:#70edd832}to{background-color:transparent}}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion=off]) .inboxCard .noticeRow.arriving{animation:arriving 1.6s ease-out}
+}
+.noticeEmpty{flex-direction:column;font-size:clamp(13px,3cqw,20px)}
+.noticeEmpty svg{height:min(24cqh,3em);width:min(24cqh,3em);stroke-width:1.5;color:var(--highlight);filter:drop-shadow(0 0 12px #61ffeb55)}
+.noticeEmpty small{color:var(--sub);font-weight:400}
+.noticeBy,.noticeSource{gap:14px}
+.noticeBy time{margin-left:auto;white-space:nowrap;color:#c7d7e9}
+.noticeText{overflow-wrap:anywhere;white-space:pre-line;font-size:clamp(16px,2vw,24px);line-height:1.45}
+.noticePages{justify-content:center;gap:20px;font-variant-numeric:tabular-nums}
+.noticePages button{width:52px;font-size:26px}
+.noticeSource{border-top:1px solid #8da7c342;padding:14px 0}
+.noticeSource p{margin:5px 0;line-height:1.35}
+.noticeSource button{margin-left:auto}
+.privacyChoice{margin-top:8px}
+@container(max-width:530px){
+  .sourceTabs button:not(:first-child) span{display:none}
+  .homeBoard .inboxCard .sourceTabs button{width:34px}
+  .sourceTabs button svg{width:17px;height:17px}
+}
+@container(max-width:390px){
+  .inboxTitle strong{display:none}
+  .noticeRow time{font-size:11px}
+  .noticeEmpty small{display:none}
+}
+@container(max-height:170px){
+  .inboxHead{margin:0}
+  .noticeEmpty svg{display:none}
+  .noticeIcon{height:2.15em}
+  .homeBoard .inboxCard .noticeRow{font-size:clamp(11px,2.6cqw,15px)}
+}
+@container(max-height:114px){
+  .noticeEmpty small{display:none}
+  .noticeCopy{flex-direction:row;align-items:center;gap:.55em}
+  .noticeCopy strong{max-width:38%;flex:none}
+  .homeBoard .inboxCard .noticeRow,.noticeEmpty{font-size:12px}
+  .homeBoard .inboxCard .sourceTabs button{height:24px}
+  .inboxHead .inboxTitle,.inboxHead .inboxSettings{height:28px;min-height:0;font-size:13px}
+}
+@container(max-height:72px){
+  .noticeList{display:none}
+  .inboxHead{height:100%;min-height:0}
+  .inboxHead .inboxTitle{height:100%}
+  .inboxHead .inboxTitle strong{display:block}
+}
+@container(max-width:245px){
+  .noticeCount,.noticeRow time{display:none}
+  .homeBoard .inboxCard .sourceTabs button{width:27px}
+  .inboxHead .inboxSettings{width:24px}
+  .inboxHead .inboxTitle strong{display:none}
+}
+
+/* Each circle is a full touch target. The ring shows the Windows level
+   setting, while only the glow responds to the signal. */
+.homeBoard .audioCard{display:flex;flex-direction:row;align-items:stretch;justify-content:space-evenly}
+.homeBoard .audioCard .audioKey{
+  --accent:#ffc58c;--keyBg:#19273b;--stroke:#a8b8d036;
+  flex:1;min-height:0;padding:0;flex-direction:column;border:0;gap:min(6cqh,11px);background:none;
+  font-size:clamp(11px,min(2.4cqw,11cqh),17px);font-weight:550
+}
+.audioFace{
+  position:relative;display:grid;place-items:center;isolation:isolate;border-radius:50%;
+  height:min(10vh,8vw,108px);
+  height:min(62cqh,18cqw,108px);max-width:92%;aspect-ratio:1;background:var(--keyBg);color:var(--accent);
+  box-shadow:inset 0 0 0 1px var(--stroke),inset 0 3px 4px #ffffff18,0 5px 14px #0002
+}
+.audioFace svg{width:46%;height:46%;stroke-width:1.7}
+.audioFace:before,.audioFace:after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.audioFace:before{
+  background:conic-gradient(var(--accent) var(--volume,100%),var(--stroke) 0);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),black calc(100% - 2px));
+  mask:radial-gradient(closest-side,transparent calc(100% - 3px),black calc(100% - 2px))
+}
+.audioFace:after{
+  box-shadow:0 0 17px var(--accent),inset 0 0 16px var(--accent);
+  opacity:calc(var(--glow) * (.13 + .65 * var(--signalLight,0)));transition:opacity .15s
+}
+.audioKey[data-key=out]{--accent:#70f5d2!important}
+.audioKey[data-key=dim]{--accent:#aebeff!important}
+.audioKey[data-key=privacy]{--accent:#ddb0ff!important}
+.audioKey[aria-pressed=true] .audioFace{--volume:100%!important;--keyBg:#3f4a8f}
+.audioKey:is([data-key=mic],[data-key=out])[aria-pressed=true] .audioFace{--keyBg:#742741;--accent:#ffabb6}
+.audioKey[aria-pressed=true] .audioFace svg{color:white}
+.audioKey:disabled{opacity:.52}
+.audioKey:disabled .audioFace{--accent:#8996ab;--volume:0%!important}
+.audioKey:disabled .audioFace:after{display:none}
+.audioKey:active .audioFace{transform:scale(.94)}
+@container(max-height:75px) or (max-width:345px){
+  .audioLabel{display:none}
+  .audioFace{height:min(87cqh,20cqw,84px)}
+}
+@container(max-height:75px) and (min-width:560px){
+  .homeBoard .audioCard .audioKey{flex-direction:row;gap:7px}
+  .audioLabel{display:block;max-width:63%}
+}
+[data-theme=glass] .homeBoard .audioKey{--keyBg:#253263a6;--stroke:#dbeaff38}
+[data-theme=glass] .audioFace{backdrop-filter:blur(16px);box-shadow:var(--reflections)}
+[data-theme=orbit] .homeBoard .audioKey{--keyBg:#302344}
+[data-theme=paper] .homeBoard .inboxCard{--sub:#565858;--line:#d6d6cf;--highlight:#16665c}
+[data-theme=paper] .homeBoard .inboxCard .sourceTabs button[aria-pressed=true]{color:white}
+[data-theme=paper] .sourceTabs{background:#e8e9e4}
+[data-theme=paper] .noticeRow .pc{color:#04698c}
+[data-theme=paper] .noticeRow .tablet{color:#6744a3}
+[data-theme=paper] .homeBoard .audioKey{--keyBg:white;--stroke:#35322c33;--accent:#b94a05}
+[data-theme=paper] .homeBoard .audioKey[data-key=out]{--accent:#117764!important}
+[data-theme=paper] .homeBoard .audioKey[data-key=dim]{--accent:#4267b1!important}
+[data-theme=paper] .homeBoard .audioKey[data-key=privacy]{--accent:#7a4696!important}
+.personal.wallpaper .audioLabel{background:#111c35cc;border-radius:14px;padding:1px .65em;color:white}
+@supports not (height:1cqh){
+  .homeBoard .audioCard .audioKey{font-size:12px;gap:5px}
+  .inboxHead .inboxTitle,.homeBoard .inboxCard .noticeRow{font-size:13px}
+  .sourceTabs button:not(:first-child) span,.noticeEmpty svg{display:none}
+  .noticeIcon{height:28px}
+}

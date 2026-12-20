@@ -55,6 +55,9 @@ class Program {
  PanelFile("/v2.css","v2.css","text/css");
  PanelFile("/motion.css","motion.css","text/css");
  PanelFile("/motion.js","motion.js","text/javascript");
+ PanelFile("/dashboard.css","dashboard.css","text/css");
+ PanelFile("/dashboard.js","dashboard.js","text/javascript");
+ var inbox=new WindowsInbox(access);
  var media=new MediaBridge();
  var monitor=new PcMonitor();
  var obs=new ObsBridge(access);
@@ -71,6 +74,10 @@ class Program {
  return await next(ctx);
  });
  api.MapGet("/deck",()=>store.Get());
+ api.MapGet("/notifications",async (bool? preview,HttpContext http)=>{
+ var snapshot=await inbox.Read(preview==true,http.RequestAborted);
+ return access.Valid(http.Request.Headers["X-MateMixer"].ToString())?Results.Json(snapshot):Results.Unauthorized();
+ });
  api.MapGet("/ping",()=>Results.Json(new{version=typeof(Program).Assembly.GetName().Version!.ToString(3),paired=access.Options.PairKey!=null}));
  api.MapGet("/profiles",()=>rules.Get());
  api.MapPut("/profiles",(RuleChange change)=>rules.Put(change));
@@ -131,7 +138,7 @@ class Program {
  var origin=host.Urls.Single();
  using var http=new HttpClient();
  if(!(await http.GetStringAsync(origin)).Contains("MateMixer"))throw new Exception();
- foreach(var file in new[]{"panel.js","panel.css","deck.js","controls.css","player.js","home.js","home.css","settings.js","themes.css","languages.js","studio.js","personal.js","locales.js","v2.css","motion.js","motion.css"})
+ foreach(var file in new[]{"panel.js","panel.css","deck.js","controls.css","player.js","home.js","home.css","settings.js","themes.css","languages.js","studio.js","personal.js","locales.js","v2.css","motion.js","motion.css","dashboard.js","dashboard.css"})
  if(await http.GetStringAsync(origin+"/"+file)!=Asset(file))throw new Exception(file);
  if((int)(await http.GetAsync(origin+"/live")).StatusCode!=403)throw new Exception();
  if((int)(await http.GetAsync(origin+"/spectrum")).StatusCode!=403)throw new Exception();
@@ -171,6 +178,15 @@ class Program {
  await ws.CloseOutputAsync(System.Net.WebSockets.WebSocketCloseStatus.NormalClosure,"",timeout.Token);
  }
  [STAThread] static void Main(string[] args){
+ if(args.Contains("--identity-test")){
+ try{
+ var identity=Windows.ApplicationModel.Package.Current.Id;
+ Console.WriteLine(identity.FullName);
+ Console.WriteLine("Notification access: "+Windows.UI.Notifications.Management.UserNotificationListener.Current.GetAccessStatus());
+ if(identity.Name!="Apdulium.MateMixer")Environment.ExitCode=1;
+ }catch{Console.WriteLine("No package identity or listener unavailable.");Environment.ExitCode=1;}
+ return;
+ }
 #if TRANSPORT_TEST
  if(args.Contains("--transport-test")){Task.Run(TransportTest.Run).GetAwaiter().GetResult();return;}
 #endif
@@ -201,7 +217,11 @@ class Program {
  var copy=new Button{Text="Копировать",Left=177,Top=433,Width=140,Height=38};
  var refresh=new Button{Text="Обновить сети",Left=327,Top=433,Width=163,Height=38};
  using var run=Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
- var auto=new CheckBox{Text="Запускать при входе в Windows",Left=20,Top=485,Width=400,Checked=run.GetValue("MateMixer")!=null};
+ var auto=new CheckBox{Text="Запускать при входе в Windows",Left=20,Top=485,Width=270,Checked=run.GetValue("MateMixer")!=null};
+ var notices=new Button{Text="Уведомления",Left=300,Top=479,Width=190,Height=38};
+ notices.Click+=(_,_)=>WindowsInbox.Configure(f,Access);
+ f.Controls.Add(notices);
+ SystemEvents.SessionSwitch+=(_,e)=>WindowsInbox.OnSessionSwitch(e.Reason);
  auto.CheckedChanged+=(_,_)=>{if(auto.Checked)run.SetValue("MateMixer","\""+Environment.ProcessPath+"\" --tray");else run.DeleteValue("MateMixer",false);};
  f.Controls.AddRange([new Label{Text="Выберите USB или доверенную домашнюю сеть",Left=20,Top=15,AutoSize=true},list,qr,url,open,copy,refresh,auto]);
  void ShowLink(string ip){
@@ -238,6 +258,7 @@ class Program {
  tray.DoubleClick+=(_,_)=>Show();
  tray.ContextMenuStrip.Items.Add("Подключение",null,(_,_)=>Show());
  tray.ContextMenuStrip.Items.Add("Добавить программу…",null,(_,_)=>PickProgram());
+ tray.ContextMenuStrip.Items.Add("Уведомления…",null,(_,_)=>{Show();notices.PerformClick();});
  tray.ContextMenuStrip.Items.Add("Выход",null,(_,_)=>Application.Exit());
  f.FormClosing+=(_,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;f.Hide();}};
  Reload();

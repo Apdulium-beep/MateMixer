@@ -42,13 +42,14 @@ public final class MainActivity extends Activity {
     int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
     String tr(String ru,String en){return "ru".equals(Locale.getDefault().getLanguage())?ru:en;}
     volatile int lightLevel=78;
-    private String appName(){return "MateMixer   /   2.1";}
+    private String appName(){return "MateMixer   /   2.2";}
     private void fullscreen(){
         getWindow().getDecorView().setSystemUiVisibility(5894);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(false);
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
             android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::onBackPressed);
         fullscreen();
@@ -184,7 +185,33 @@ public final class MainActivity extends Activity {
             });
         });
     }
-private final class Bridge {
+    private final class Bridge {
+        private final int epoch=generation;
+        private final java.util.concurrent.atomic.AtomicBoolean reading=new java.util.concurrent.atomic.AtomicBoolean();
+        @JavascriptInterface public void requestNotices(int serial,boolean preview){
+            if(!foreground||worker.isShutdown()||!reading.compareAndSet(false,true))return;
+            try{
+                worker.execute(()->{
+                    String data=foreground?TabletNotifications.read(getApplicationContext(),preview):"{}";
+                    reading.set(false);
+                    ui.post(()->{
+                        if(epoch==generation&&web!=null&&nativePane==null&&foreground)
+                            web.evaluateJavascript("window.tabletSnapshot?.("+serial+","+JSONObject.quote(data)+")",null);
+                    });
+                });
+            }catch(RejectedExecutionException ignored){reading.set(false);}
+        }
+        @JavascriptInterface public void noticeSettings(){
+            ui.post(()->{
+                if(epoch!=generation||web==null||!foreground||nativePane!=null)return;
+                try{
+                    startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+                }catch(Exception e){
+                    Toast.makeText(MainActivity.this,tr("Откройте доступ к уведомлениям в настройках планшета",
+                        "Open notification access in tablet settings"),Toast.LENGTH_LONG).show();
+                }
+            });
+        }
         @JavascriptInterface public boolean motor(){return vibrator!=null&&vibrator.hasVibrator();}
         @JavascriptInterface public void pulse(int ms){
             if(!foreground||!motor())return;
@@ -241,8 +268,23 @@ private final class Bridge {
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return !r.getUrl().toString().equals(link.url);}
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
                 String url=r.getUrl().toString();
-                if(url.startsWith(link.origin+"/")||url.startsWith("blob:"+link.origin+"/")||url.startsWith("data:image/"))return null;
-                return new WebResourceResponse("text/plain","utf-8",new ByteArrayInputStream(new byte[0]));
+                // The WebView keeps its original origin for widget preferences.
+                // Code/markup must come from the APK even on an untrusted LAN.
+                String asset=PanelPolicy.asset(link.origin,url,r.isForMainFrame(),r.getMethod());
+                if(asset!=null)try{
+                    String type=asset.endsWith(".js")?"text/javascript":asset.endsWith(".css")?"text/css":"text/html";
+                    String policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "+
+                        "img-src blob: data:; connect-src 'self' ws://"+link.origin.substring(7)+
+                        "; base-uri 'none'; frame-src 'none'; form-action 'none'; object-src 'none'";
+                    java.util.Map<String,String> headers=new java.util.HashMap<>();
+                    headers.put("Content-Security-Policy",policy);
+                    headers.put("Cache-Control","no-store");
+                    headers.put("X-Content-Type-Options","nosniff");
+                    return new WebResourceResponse(type,"UTF-8",200,"OK",headers,getAssets().open("panel/"+asset));
+                }catch(java.io.IOException ignored){}
+                if(PanelPolicy.api(link.origin,url,r.isForMainFrame())||
+                    (!r.isForMainFrame()&&(url.startsWith("blob:"+link.origin+"/")||url.startsWith("data:image/"))))return null;
+                return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",null,new ByteArrayInputStream(new byte[0]));
             }
             @Override public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){
                 if(r.isForMainFrame())ui.post(()->{

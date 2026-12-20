@@ -5,11 +5,15 @@ static class ApiTest {
     public static async Task Run(string origin,string key,string folder) {
         using var client=new HttpClient{BaseAddress=new Uri(origin+"/api/")};
         static void Check(bool success,string what){if(!success)throw new Exception(what);}
-        foreach(var path in new[]{"media","deck","cover/test","monitor","icon/files","ping","obs","profiles"})
+        foreach(var path in new[]{"media","deck","cover/test","monitor","icon/files","ping","obs","profiles","notifications?preview=true"})
             Check((await client.GetAsync(path)).StatusCode==HttpStatusCode.Unauthorized,"Authorization "+path);
         client.DefaultRequestHeaders.Add("X-MateMixer",key);
         var ping=await client.GetFromJsonAsync<JsonElement>("ping");
-        Check(ping.GetProperty("version").GetString()=="2.1.0"&&!ping.GetProperty("paired").GetBoolean(),"App ping");
+        Check(ping.GetProperty("version").GetString()=="2.2.0"&&!ping.GetProperty("paired").GetBoolean(),"App ping");
+        var notices=await client.GetAsync("notifications?preview=true");
+        var inbox=await notices.Content.ReadFromJsonAsync<InboxSnapshot>();
+        Check(inbox is {State:"off",Items.Length:0}&&notices.Headers.CacheControl?.NoStore==true,"Notifications default private");
+        Check((await client.PostAsync("notifications",null)).StatusCode==HttpStatusCode.MethodNotAllowed,"Read-only notifications");
         Check((await client.GetAsync("obs")).StatusCode==HttpStatusCode.Conflict,"OBS opt-in");
         using(var equalizer=new System.Net.WebSockets.ClientWebSocket()){
             equalizer.Options.AddSubProtocol(key);

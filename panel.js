@@ -36,6 +36,7 @@ function connect() {
     if(live!==socket||paused)return
     const data = JSON.parse(event.data)
     channels = data.channels
+    checkDim()
     for(const c of channels){
       c.appName=c.name
       c.name=t(c.name)
@@ -56,6 +57,7 @@ function connect() {
     status.textContent = t('Нет связи · проверьте QR')
     drag = null
     channels = []
+    checkDim()
     ambience.signal(channels)
     nativeFrame()
     if(tab===4)homeChannels()
@@ -74,6 +76,7 @@ function nativeFrame(){
 }
 function suspendPanel(){
   paused=true
+  syncInbox()
   ambience.sync()
   clearTimeout(reconnectTimer)
   activeMacro?.cancel()
@@ -83,6 +86,7 @@ function suspendPanel(){
 function resumePanel(){
   if(!paused)return
   paused=false
+  syncInbox()
   ambience.sync()
   connect()
   syncSpectrum()

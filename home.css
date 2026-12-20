@@ -28,25 +28,9 @@ nav svg{width:1.24em;height:1.24em}
 .widgetRow{display:grid;gap:var(--gap);min-height:0;min-width:0}
 .widget,.metric{min-height:0;min-width:0;border-radius:clamp(12px,1.55vw,24px);background:linear-gradient(140deg,#1d293b,#151d28);border:1px solid #324056;overflow:hidden}
 .widget{container-type:size;display:flex;flex-direction:column;position:relative}
-.widget.playerCard,.widget.keysCard{border:0;background:none}
-.widget.playerCard .nowPlaying{flex:1;grid-template-columns:34% minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:4%;padding:3% 4%;border-radius:inherit;color:#fff}
-.widget .playerInfo{min-height:0;gap:2px;max-height:none;justify-content:space-evenly}
-.widget .coverBox{cursor:pointer;width:100%;width:min(100%,80cqh);height:auto}
-.widget .disc div{font-size:5vh;font-size:min(12cqw,20cqh)}
-.widget .sourceRow{font-size:clamp(11px,1.1vw,17px);gap:5px}
-.widget .sourceRow select{max-width:38%;padding:3px 4px;font-size:.95em}
-.widget .metadata h1{font-size:clamp(15px,2.1vw,33px);font-size:clamp(15px,min(5.2cqw,11cqh),34px);-webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis}
-.widget .metadata p{font-size:clamp(12px,1.25vw,21px);margin:2px 0 0}
-.widget .metadata small,.widget .output,.widget #seekInfo{display:none}
-.widget .transport{gap:1vw}
-.widget .transport button{width:min(4vw,6.6vh);width:min(9cqw,17cqh);font-size:clamp(12px,1.1vw,17px)}
-.widget .transport button[data-op=toggle]{width:min(5.1vw,8vh);width:min(12cqw,21cqh)}
-.widget .nowPlaying input[type=range]{height:clamp(20px,3.8vh,38px)}
-.widget .times{font-size:clamp(11px,1vw,16px)}
-.widget .nowPlaying input::-webkit-slider-runnable-track{height:5px}
-.widget .nowPlaying input::-webkit-slider-thumb{height:15px;width:15px;margin-top:-5px}
+.widget.keysCard,.homeBoard .widget.audioCard{border:0;background:none}
 
-.mixCard,.micCard{padding:clamp(6px,1.45vh,19px) clamp(9px,1.55vw,24px)}
+.mixCard{padding:clamp(6px,1.45vh,19px) clamp(9px,1.55vw,24px)}
 .mixHeader,.quickRow,.quickTrack,.quickMix{min-width:0;min-height:0}
 .mixHeader{display:flex;align-items:center;justify-content:space-between}
 .mixHeader button{font-size:clamp(12px,1.2vw,18px);gap:.45em;padding:3px 0;background:none;border:none}
@@ -67,10 +51,6 @@ nav svg{width:1.24em;height:1.24em}
 .quickVolume::-webkit-slider-thumb{-webkit-appearance:none;height:16px;width:16px;margin-top:-5px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0007}
 .quickGauge{height:4px;position:absolute;bottom:0;left:0;right:0;background:#8192a927;border-radius:4px}
 .quickMeter{height:100%;background:repeating-linear-gradient(90deg,transparent 0 5px,#141c2c66 5px 7px),linear-gradient(90deg,#61eec8 76%,#f8cb6a 86%,#ff6c82);clip-path:inset(0 100% 0 0);border-radius:inherit}
-.micCard .quickRow{--accent:#ffcb85;font-size:clamp(14px,1.5vw,25px)}
-.micCard .quickMute{width:min(6vw,9vh);width:min(14cqw,75cqh);border-radius:50%;background:#ffbc6614}
-.micCard .quickGauge{height:8px}
-.micCard .quickTrack{padding-bottom:10px}
 .quickRow.isMuted{--accent:#ff9ea9!important}
 .quickRow.isMuted .quickMute{background:#93354b;color:white}
 .widget.keysCard .quickKeys{grid-template-rows:minmax(0,1fr);width:100%;height:100%}
@@ -115,20 +95,7 @@ nav svg{width:1.24em;height:1.24em}
 .chooseList button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .slotChoices{margin:14px 0;color:#d4e4ff}
 .slotChoices summary{cursor:pointer;padding:6px 0}
-@container (height < 215px){
-  .widget .sourceRow,.widget .times,.mixHeader{display:none}
-  .widget .metadata p{font-size:12px}
-  .widget .nowPlaying input[type=range]{height:22px}
-  .widget .transport{gap:8px}
-  .widget .transport button{width:min(10cqw,21cqh)}
-  .widget .transport button[data-op=toggle]{width:min(13cqw,25cqh)}
-}
-@container (width < 400px){
-  .widget .transport button[data-op=back],.widget .transport button[data-op=forward]{display:none}
-  .widget .sourceRow select{display:none}
-  .widget .sourceRow{font-size:10px}
-  .widget .coverBox{max-width:100%}
-}
+@container (height < 215px){.mixHeader{display:none}}
 @container (height < 115px){
   .widget .miniStats .metric{padding:6px 1vw;justify-content:center;gap:1px}
   .widget .quickVolume{height:22px}
@@ -137,7 +104,7 @@ nav svg{width:1.24em;height:1.24em}
   .widget .quickKeys button{gap:4px}
 }
 @container (height < 68px){
-  .widget .miniStats .spark,.widget .metadata p,.widget .timeline{display:none}
+  .widget .miniStats .spark{display:none}
   .widget .quickRow{font-size:11px}
   .widget .quickKeys button span{display:none}
 }
@@ -165,8 +132,6 @@ nav svg{width:1.24em;height:1.24em}
   .widgetEditor{grid-template-columns:1fr}
   .widgetRow{gap:4px}
   .mixHeader button{font-size:10px;padding:1px 3px}
-  .widget.playerCard .nowPlaying{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) minmax(0,1.6fr);gap:2px}
-  .widget .coverBox{width:auto;height:100%}
   .widget .miniStats{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
   .widget .miniStats .metric{gap:0;padding:4px 6px}
   .widget .miniStats .spark{display:none}
@@ -176,7 +141,7 @@ nav svg{width:1.24em;height:1.24em}
   #layoutEdit,#prefs,#vibration,#full{padding:0 6px}
 }
 /* Paper and Orbit retain their own materials, navigation and contrast. */
-[data-theme=paper] :is(.widget:not(.keysCard,.playerCard),.metric){background:#fffefa;border-color:#d6d6cf}
+[data-theme=paper] :is(.widget:not(.keysCard,.audioCard),.metric){background:#fffefa;border-color:#d6d6cf}
 [data-theme=paper] :is(.sensorName,.sensorValue,.quickValue,.miniStats,.sensorDetail){color:#232622}
 [data-theme=paper] .quickRow{--accent:#287263}
 [data-theme=paper] .mixHeader button{color:#22241f}
@@ -187,7 +152,7 @@ nav svg{width:1.24em;height:1.24em}
 [data-theme=paper] .metric .spark{filter:brightness(.7)}
 [data-theme=paper] .layoutPreview .widget{color:#1d2634}
 [data-theme=paper] .layoutPreview .picked{box-shadow:inset 0 0 0 3px #f56130}
-[data-theme=orbit] :is(.widget:not(.keysCard,.playerCard),.metric){background:#231f37;border-color:#493658}
+[data-theme=orbit] :is(.widget:not(.keysCard,.audioCard),.metric){background:#231f37;border-color:#493658}
 [data-theme=orbit] .widget .quickKeys button{flex-direction:column;gap:4px}
 [data-theme=orbit] .miniStats .metric{border-radius:0}
 [data-theme=orbit] .layoutPreview .picked{box-shadow:inset 0 0 0 2px #c491fa}
@@ -214,7 +179,7 @@ nav svg{width:1.24em;height:1.24em}
     radial-gradient(ellipse 78% 120% at 104% 147%,transparent 87%,#71aeed44 94%,#d6edff44 94.2%,#9fb5fa08 94.5%,transparent 96%),
     radial-gradient(ellipse 59% 136% at 106% -25%,transparent 93%,#e0c3ff30 98%,#e7d4ff88 99.8%,transparent 100%)
 }
-[data-theme=glass] :is(article,.widget:not(.playerCard,.keysCard),.pcBoard .metric,.deck button,header button,.grid button,nav){
+[data-theme=glass] :is(article,.widget:not(.audioCard,.keysCard),.pcBoard .metric,.deck button,header button,.grid button,nav){
   background:var(--surface);border:1px solid var(--glass-edge);box-shadow:var(--reflections);
   backdrop-filter:blur(19px) saturate(135%);-webkit-backdrop-filter:blur(19px) saturate(135%)
 }
@@ -235,7 +200,6 @@ nav svg{width:1.24em;height:1.24em}
 [data-theme=glass] .quickRow .quickMute{background:#e2f5ff1c;border-color:#ffffff30}
 [data-theme=glass] .quickRow.isMuted .quickMute{background:#9e264b}
 [data-theme=glass] .quickRow:nth-child(2n){--accent:#c5ccff}
-[data-theme=glass] .micCard .quickRow{--accent:#ffcf9c}
 [data-theme=glass] .metric .sensorName{color:#d7e8ff}
 [data-theme=glass] .layoutPreview .widget.picked{box-shadow:inset 0 0 0 2px var(--mint)}
 @media(max-height:520px){
@@ -247,14 +211,6 @@ nav svg{width:1.24em;height:1.24em}
   [data-theme=paper] nav button{font-size:0}
 }
 
-@container (height < 215px){
-  .widget .transport{gap:4px}
-  .widget .transport button{width:min(8.7cqw,20cqh)}
-  .widget .transport button[data-op=toggle]{width:min(11cqw,24cqh)}
-}
-@container (width < 460px){
-  .widget .transport button[data-op=back],.widget .transport button[data-op=forward]{display:none}
-}
 @container (height < 155px){
   .widget .quickRow{font-size:clamp(11px,1.3vw,15px)}
   .widget .quickVolume{height:20px}
@@ -268,9 +224,6 @@ nav svg{width:1.24em;height:1.24em}
 @container (width < 345px){
   .widget .quickMute{width:26px}
   .widget .quickRow{gap:6px}
-}
-@container (height < 165px) and (width > 590px){
-  .widget.playerCard .nowPlaying{padding:1% 3%}
 }
 #count{height:clamp(34px,5.6vh,46px);gap:7px;color:inherit}
 #count:after{content:"⌄";font-size:15px;line-height:1}
@@ -293,21 +246,7 @@ nav svg{width:1.24em;height:1.24em}
 
 /* Preserve touch targets when every widget is set to full width. */
 .homeBoard.dense{gap:clamp(3px,.85vh,10px)}
-.homeBoard.dense :is(.micCard,.mixCard,.profilesCard){padding-block:clamp(2px,.6vh,8px)}
-@container (height < 155px) and (width > 460px){
-  .widget.playerCard .nowPlaying{grid-template-columns:min(18cqw,80cqh) minmax(0,1fr);gap:2%;padding:4px 2.5%}
-  .widget .playerInfo{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;column-gap:3cqw}
-  .widget .metadata{min-width:0}
-  .widget .metadata h1{font-size:clamp(14px,20cqh,24px)}
-  .widget .transport{grid-column:2;grid-row:1/3;align-self:center;gap:1cqw}
-  .widget .transport button{width:min(7cqw,60cqh);font-size:clamp(11px,2.1cqw,16px)}
-  .widget .transport button[data-op=toggle]{width:min(8.5cqw,72cqh)}
-}
-@container (height < 74px) and (width > 460px){
-  .widget .metadata p{display:none}
-  .widget .metadata{align-self:center;grid-row:1/3}
-  .widget .timeline{display:none}
-}
+.homeBoard.dense :is(.mixCard,.inboxCard,.profilesCard){padding-block:clamp(2px,.6vh,8px)}
 @container (height < 58px){
   .widget .quickTrack{grid-template-columns:22% minmax(0,1fr) 12%;grid-template-rows:1fr;gap:2%;padding:0;align-items:center}
   .widget .quickVolume{grid-column:2;grid-row:1;height:min(22px,78cqh)}

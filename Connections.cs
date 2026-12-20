@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 
-sealed record PcOptions(string? PairKey=null,string? Address=null,bool ObsEnabled=false,int ObsPort=4455,string ObsPassword="");
+sealed record PcOptions(string? PairKey=null,string? Address=null,bool ObsEnabled=false,int ObsPort=4455,string ObsPassword="",NoticeMode Notices=NoticeMode.Off);
 
 sealed class Connections {
     readonly string file;
@@ -19,8 +19,11 @@ sealed class Connections {
     }
     public bool Valid(string? key)=>key is {Length:48}&&(key==Session||key==options.PairKey);
     public void Save(bool remember,string address,bool obs,int port,string password,bool rotate=false){
-        var updated=new PcOptions(remember?(rotate?NewKey():options.PairKey??NewKey()):null,
-            remember?address:null,obs,port,obs?password:"");
+        Write(new PcOptions(remember?(rotate?NewKey():options.PairKey??NewKey()):null,
+            remember?address:null,obs,port,obs?password:"",options.Notices));
+    }
+    public void SaveNotices(NoticeMode mode)=>Write(options with {Notices=mode});
+    private void Write(PcOptions updated){
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllBytes(file+".tmp",ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(updated),null,DataProtectionScope.CurrentUser));
         File.Move(file+".tmp",file,true);

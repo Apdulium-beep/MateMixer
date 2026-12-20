@@ -51,7 +51,7 @@
   :is(article,.widget,.metric,.profileItem,.deck button):nth-child(3n){--delay:-3.1s}
   :is(article,.widget,.metric,.profileItem,.deck button):nth-child(4n){--delay:-5.5s}
   :is(article,.widget,.metric,.profileItem,.deck button):nth-child(5n){--delay:-6.7s}
-  :root:not([data-motion=off]) #board :is(article:not(.muted),.widget:not(.keysCard,.playerCard),.pcBoard .metric,.profileItem):after{
+  :root:not([data-motion=off]) #board :is(article:not(.muted),.widget:not(.keysCard,.audioCard),.pcBoard .metric,.profileItem):after{
     --light:var(--c,var(--tone,var(--edge,var(--mint))));
     content:'';position:absolute;top:0;left:9.5%;width:30%;height:2px;pointer-events:none;border-radius:50%;
     background:linear-gradient(90deg,transparent,var(--light) 44%,#fff 50%,var(--light) 56%,transparent);
@@ -84,3 +84,33 @@
   }
 }
 :root.lightingPaused body *:before,:root.lightingPaused body *:after{animation-play-state:paused!important}
+
+/* A bright tip with three progressively softer strokes on the same path. */
+.launchTrace{display:none}
+@keyframes traceEdge{
+  from{stroke-dashoffset:0px}
+  to{stroke-dashoffset:-100px}
+}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion=off]) .deck:not(.editing) .launchTrace{
+    --corner:clamp(10px,1.5vw,22px);
+    display:block;position:absolute;inset:0;pointer-events:none;
+    color:var(--iconLight,var(--tone));opacity:min(1,calc(.25 + var(--glow)))
+  }
+  :root:not([data-motion=off]) .deck:not(.editing) button:has(.launchTrace):after{display:none}
+  :root:not([data-motion=off]) .widget .deck.quickKeys .launchTrace{--corner:clamp(10px,1.3vw,23px)}
+  [data-theme=paper]:not([data-motion=off]) .commandView .deck:not(.editing) .launchTrace{--corner:6px}
+  .deck button .launchTrace svg{
+    display:block;width:100%;height:100%;color:inherit;filter:none;overflow:hidden;
+    animation:traceEdge var(--cycle) linear calc(-1 * var(--cycle) * var(--phase)) infinite
+  }
+  .launchTrace rect{
+    rx:max(1px,calc(var(--curve,var(--corner)) - 1px));fill:none;stroke:currentColor;
+    stroke-width:4;stroke-dasharray:0 calc(100 - var(--tail)) var(--tail) 0
+  }
+  .launchTrace rect:nth-child(1){--tail:12;opacity:.34}
+  .launchTrace rect:nth-child(2){--tail:6.5;stroke-width:6;opacity:.67}
+  .launchTrace rect:nth-child(3){--tail:2.4;stroke-width:8;filter:drop-shadow(0 0 5px currentColor)}
+  .launchTrace rect:nth-child(4){--tail:.55;stroke-width:5;stroke:white}
+  .lightingPaused .deck button .launchTrace svg{animation-play-state:paused}
+}

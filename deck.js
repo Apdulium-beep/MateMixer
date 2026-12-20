@@ -79,12 +79,14 @@ function modal(markup){
 }
 function drawButton(parent,entry,handler){
   const b=tile(parent,entry.label,entry.color,(icons[entry.icon]||apps.commands||apps.files)[2],handler)
+  const launcher=Object.prototype.hasOwnProperty.call(apps,entry.action)||entry.action.startsWith('pc_')
+  if(launcher)traceLauncher(b)
   if(entry.symbol){
     const symbol=document.createElement('b')
     symbol.textContent=entry.symbol
     b.firstElementChild.replaceWith(symbol)
   }else if(entry.action===entry.icon||entry.action.startsWith('pc_')&&entry.icon==='files'){
-    if(apps[entry.action]||entry.action.startsWith('pc_'))appImage(b,entry.action,true)
+    if(launcher)appImage(b,entry.action,true)
   }
   return b
 }

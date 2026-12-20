@@ -22,18 +22,26 @@ async function appImage(container,id,replace=false){
   image.alt=''
   image.onload=()=>{
     if(!container.isConnected)return
-    if(replace)container.firstElementChild?.replaceWith(image)
+    if(replace){
+      container.firstElementChild?.replaceWith(image)
+      const tone=iconTone(image)
+      if(tone)container.style.setProperty('--iconLight',tone)
+    }
     else container.prepend(image)
   }
   image.src=url
 }
 
-const widgetLabels={player:'Плеер',mix:'Микшер',mic:'Микрофон',pc:'Монитор',keys:'Команды',profiles:'Профили'}
+const widgetLabels={inbox:'Уведомления',mix:'Микшер',audio:'Быстрые кнопки',pc:'Монитор',keys:'Команды',profiles:'Профили'}
 const defaultWidgets=()=>Object.keys(widgetLabels).map(id=>({id,size:id==='profiles'?'off':id==='keys'?'wide':'normal'}))
 let homeConfig=defaultWidgets(), favorites=[], keySlots=[], homeCleanup=[], homeChannels=()=>{}
 let hiddenApps=[], appOrder=[]
 try{
   const saved=JSON.parse(localStorage.getItem('widgets-v1')||'{}')
+  // Preserve the user's sizes, order and hidden widgets on upgrades from 2.1.
+  if(Array.isArray(saved.widgets))saved.widgets=saved.widgets.map(w=>({
+    ...w,id:w.id==='player'?'inbox':w.id==='mic'?'audio':w.id
+  }))
   if(Array.isArray(saved.widgets)&&saved.widgets.length===6&&
      new Set(saved.widgets.map(w=>w.id)).size===6&&
      saved.widgets.every(w=>Object.prototype.hasOwnProperty.call(widgetLabels,w.id)&&['off','small','normal','large','wide'].includes(w.size))&&
@@ -93,7 +101,7 @@ function makeRows(host,items,build){
   host.replaceChildren()
   host.classList.toggle('dense',rows.length>=5)
   host.style.gridTemplateRows=rows.map(row=>{
-    const tall=row.some(w=>['player','mix'].includes(w.id))
+    const tall=row.some(w=>['inbox','mix'].includes(w.id))
     return 'minmax(0,'+(tall?(rows.length>=5?1.55:1.93):1)+'fr)'
   }).join(' ')
   for(const row of rows){
@@ -115,15 +123,9 @@ function openHome(root){
   $('#layoutEdit').onclick=editWidgets
   const readers=[]
   makeRows(root,homeConfig,(cell,{id})=>{
-    if(id==='player'){
-      const player=el('div','')
-      cell.append(player)
-      openPlayer(player)
-      const cover=cell.querySelector('.coverBox')
-      cover.onclick=()=>select(1)
-      cover.title=t('Плеер')
-    }
-    if(id==='mix'||id==='mic')readers.push(quickMix(cell,id==='mic'))
+    if(id==='inbox')openInbox(cell)
+    if(id==='audio')readers.push(quickAudio(cell))
+    if(id==='mix')readers.push(quickMix(cell))
     if(id==='pc'){
       const inner=el('button','miniStats')
       inner.setAttribute('aria-label',t('Монитор'))
@@ -170,31 +172,29 @@ async function quickKeys(cell){
     }
   }catch{holder.textContent=t('Нет связи с ПК')}
 }
-function quickMix(cell,mic){
+function quickMix(cell){
   const list=el('div','quickMix')
   cell.append(list)
   let signature='',dragging=false, rows=[], limit=3
   function resized(){
     limit=clamp(1,Math.floor(list.clientHeight/clamp(48,innerHeight*.086,78)),5)
-    if(!mic)homeChannels()
+    homeChannels()
   }
-  if(!mic){
-    const head=el('div','mixHeader')
-    const open=el('button','openMix')
-    open.innerHTML=iconUse('mix')
-    open.append(t('Микшер'))
-    open.onclick=()=>select(0)
-    head.append(open)
-    const pin=el('button','pin',t('Закрепить'))
-    pin.onclick=editPins
-    head.append(pin)
-    list.before(head)
-    resized()
-    if(window.ResizeObserver){
-      const observer=new ResizeObserver(resized)
-      observer.observe(cell)
-      homeCleanup.push(()=>observer.disconnect())
-    }
+  const head=el('div','mixHeader')
+  const open=el('button','openMix')
+  open.innerHTML=iconUse('mix')
+  open.append(t('Микшер'))
+  open.onclick=()=>select(0)
+  head.append(open)
+  const pin=el('button','pin',t('Закрепить'))
+  pin.onclick=editPins
+  head.append(pin)
+  list.before(head)
+  resized()
+  if(window.ResizeObserver){
+    const observer=new ResizeObserver(resized)
+    observer.observe(cell)
+    homeCleanup.push(()=>observer.disconnect())
   }
   function create(c){
     const row=el('div','quickRow')
@@ -213,7 +213,7 @@ function quickMix(cell,mic){
     volume.setAttribute('aria-label',c.name)
     track.append(label,value,volume,gauge)
     row.append(icon,track)
-    if(!mic && c.id!=='out')appImage(label,c.id)
+    if(c.id!=='out')appImage(label,c.id)
     let held=false,last=-1,muted,level=0,stamp=performance.now()
     const draw=v=>{
       if(v===last)return
@@ -235,9 +235,8 @@ function quickMix(cell,mic){
       if(muted!==current.mute){
         muted=current.mute
         row.classList.toggle('isMuted',muted)
-        icon.innerHTML=iconUse(mic?(muted?'mic-off':'mic'):(muted?'silent':'speaker'))
+        icon.innerHTML=iconUse(muted?'silent':'speaker')
         icon.setAttribute('aria-label',(muted?t('Включить'):t('Отключить'))+' · '+current.name)
-        if(mic)label.textContent=muted?t('Микрофон выключен'):current.name
       }
       const now=performance.now()
       const db=current.peak>0?20*Math.log10(current.peak/100):-60
@@ -247,7 +246,7 @@ function quickMix(cell,mic){
     }
   }
   return ()=>{
-    const options=mixerChannels().filter(c=>mic?c.id==='mic':c.id!=='mic')
+    const options=mixerChannels().filter(c=>c.id!=='mic')
     const visible=options.slice(0,limit)
     const next=JSON.stringify(visible.map(c=>[c.id,c.name]))
     if(signature!==next&&(!dragging||!channels.length)){
@@ -394,7 +393,7 @@ async function editWidgets(){
     renderPreview()
   }
   d.querySelector('#widgetReset').onclick=()=>{
-    widgets=defaultWidgets();slots=[];pick.value='player';renderPreview()
+    widgets=defaultWidgets();slots=[];pick.value='inbox';renderPreview()
     d.querySelectorAll('.chooseList .chosen').forEach(n=>n.classList.remove('chosen'))
   }
   d.querySelector('.save').onclick=()=>{if(saveWidgets(widgets,favorites,slots))d.remove()}

@@ -35,6 +35,31 @@ OBS отклонил команду|OBS rejected the command|OBS rechazó la ord
 Вернуться|Back|Volver|Voltar|Zurück|Retour|返回|戻る
 мин|min|min|min|Min.|min|分钟|分
 Выключено|Off|Desactivado|Desativado|Aus|Désactivé|关闭|オフ
+Уведомления|Notifications|Notificaciones|Notificações|Mitteilungen|Notifications|通知|通知
+Источники уведомлений|Notification sources|Fuentes de notificaciones|Fontes de notificações|Mitteilungsquellen|Sources des notifications|通知来源|通知元
+Все|All|Todas|Todas|Alle|Toutes|全部|すべて
+ПК|PC|PC|PC|PC|PC|电脑|PC
+Планшет|Tablet|Tableta|Tablet|Tablet|Tablette|平板|タブレット
+Быстрые кнопки|Quick controls|Controles rápidos|Controles rápidos|Schnellzugriff|Commandes rapides|快捷控制|クイック操作
+Наушники|Headphones|Auriculares|Fones|Kopfhörer|Casque|耳机|ヘッドホン
+Приглушить|Dim audio|Atenuar|Atenuar|Leiser|Atténuer|降低音量|小さくする
+Вернуть|Restore|Restaurar|Restaurar|Zurück|Rétablir|恢复|戻す
+Снизить громкость в 4 раза|Reduce volume to a quarter|Reducir el volumen a un cuarto|Reduzir o volume para um quarto|Lautstärke auf ein Viertel senken|Réduire le volume au quart|将音量降至四分之一|音量を4分の1にする
+Скрыть текст|Hide text|Ocultar texto|Ocultar texto|Text ausblenden|Masquer le texte|隐藏内容|本文を隠す
+Показать текст|Show text|Mostrar texto|Mostrar texto|Text anzeigen|Afficher le texte|显示内容|本文を表示
+Нет предпросмотра|No preview|Sin vista previa|Sem prévia|Keine Vorschau|Aucun aperçu|无预览|プレビューなし
+Пока нет уведомлений|No notifications yet|No hay notificaciones|Sem notificações|Keine Mitteilungen|Aucune notification|暂无通知|通知はありません
+Настроить уведомления|Set up notifications|Configurar notificaciones|Configurar notificações|Mitteilungen einrichten|Configurer les notifications|设置通知|通知を設定
+Подключено|Connected|Conectado|Conectado|Verbunden|Connecté|已连接|接続済み
+Только приложения|App names only|Solo nombres|Só nomes|Nur App-Namen|Noms uniquement|仅应用名称|アプリ名のみ
+Нет разрешения|Permission denied|Sin permiso|Sem permissão|Zugriff verweigert|Accès refusé|未授权|許可がありません
+Экран заблокирован|Screen locked|Pantalla bloqueada|Tela bloqueada|Bildschirm gesperrt|Écran verrouillé|屏幕已锁定|画面ロック中
+Нужен APK 2.2|APK 2.2 required|Requiere APK 2.2|Requer APK 2.2|APK 2.2 benötigt|APK 2.2 requis|需要 APK 2.2|APK 2.2 が必要です
+Обновите MateMixer на ПК|Update MateMixer on your PC|Actualiza MateMixer en el PC|Atualize o MateMixer no PC|MateMixer am PC aktualisieren|Mettez à jour MateMixer sur le PC|请更新电脑上的 MateMixer|PC の MateMixer を更新してください
+На ПК откройте MateMixer → Уведомления.|On the PC, open MateMixer → Уведомления (Notifications).|En el PC, abre MateMixer → Уведомления (Notificaciones).|No PC, abra MateMixer → Уведомления (Notificações).|Am PC MateMixer → Уведомления (Mitteilungen) öffnen.|Sur le PC, ouvrez MateMixer → Уведомления (Notifications).|在电脑上打开 MateMixer → Уведомления（通知）。|PC で MateMixer → Уведомления（通知）を開きます。
+Разрешите MateMixer читать уведомления в настройках планшета. Текст остаётся на планшете.|Allow MateMixer to read notifications in tablet settings. Text stays on the tablet.|Permite a MateMixer leer notificaciones en los ajustes de la tableta. El texto se queda en ella.|Permita que o MateMixer leia notificações nas configurações do tablet. O texto fica no tablet.|Erlaube MateMixer in den Einstellungen den Zugriff auf Mitteilungen. Der Text bleibt auf dem Tablet.|Autorisez MateMixer à lire les notifications dans les réglages. Le texte reste sur la tablette.|在平板设置中允许 MateMixer 读取通知。内容仅保留在平板上。|端末の設定で MateMixer に通知へのアクセスを許可してください。本文は端末内だけで表示します。
+Установите APK MateMixer для уведомлений планшета.|Install the MateMixer APK for tablet notifications.|Instala el APK de MateMixer para ver notificaciones de la tableta.|Instale o APK do MateMixer para ver as notificações do tablet.|Installiere die MateMixer-APK für Tablet-Mitteilungen.|Installez l’APK MateMixer pour les notifications de la tablette.|安装 MateMixer APK 以查看平板通知。|タブレットの通知には MateMixer APK が必要です。
+Доступ|Access|Acceso|Acesso|Zugriff|Accès|授权|アクセス
 Подсветка и анимации|Lighting & motion|Iluminación y animaciones|Iluminação e animações|Licht und Animationen|Éclairage et animations|灯光与动画|照明とアニメーション
 Мягкая|Soft|Suave|Suave|Sanft|Doux|柔和|ソフト
 Живая|Live|Dinámica|Dinâmica|Lebendig|Dynamique|灵动|ライブ

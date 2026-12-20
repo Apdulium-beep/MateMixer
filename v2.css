@@ -192,9 +192,9 @@ body.idle #board{grid-area:1/1/-1/-1}
 .personal.wallpaper body:before{display:none}
 .personal body :is(.widget,article,.profileItem,.pcBoard .metric,.deck button,.nowPlaying){border-radius:var(--curve)}
 .personal body :is(nav .on,.transport button[data-op=toggle],#addKey){background:var(--customAccent);color:var(--onAccent)}
-.personal.wallpaper body :is(article,.widget:not(.keysCard,.playerCard),.pcBoard .metric,.profileItem,.deck button){background-color:#141f39ab;backdrop-filter:blur(11px)}
+.personal.wallpaper body :is(article,.widget:not(.keysCard,.audioCard),.pcBoard .metric,.profileItem,.deck button){background-color:#141f39ab;backdrop-filter:blur(11px)}
 .personal.wallpaper body :is(.brand,#clock,#count,#statusText){color:#fff;text-shadow:0 1px 5px #000}
-.personal.wallpaper[data-theme=paper] body :is(article,.widget:not(.keysCard,.playerCard),.pcBoard .metric,.profileItem,.deck button,#count){background-color:#fffefaed;color:#222;text-shadow:none}
+.personal.wallpaper[data-theme=paper] body :is(article,.widget:not(.keysCard,.audioCard),.pcBoard .metric,.profileItem,.deck button,#count){background-color:#fffefaed;color:#222;text-shadow:none}
 .personal body article[data-id=out]{--c:var(--customAccent)}
 @media(max-width:550px){
   .customLayout{grid-template-columns:1fr}

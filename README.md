@@ -1,6 +1,6 @@
 <div align="center">
 
-# MateMixer 2.1
+# MateMixer 2.2
 
 **A touch mixer, media player and shortcut deck for your Windows PC.**
 
@@ -9,15 +9,33 @@
 ![Languages](https://img.shields.io/badge/panel_languages-8-0E8278?style=flat-square)
 ![Connection](https://img.shields.io/badge/Wi--Fi_%2B_USB-local-303844?style=flat-square)
 
-[**Windows x64 ZIP**](https://github.com/Apdulium-beep/MateMixer/releases/download/v2.1.0/MateMixer-v2.1.0-win-x64.zip) · [**Android APK**](https://github.com/Apdulium-beep/MateMixer/releases/download/v2.1.0/MateMixer-v2.1.0-android.apk) · [Инструкция на русском](README.ru.md) · [Report an issue](https://github.com/Apdulium-beep/MateMixer/issues)
+[**Windows x64 ZIP**](https://github.com/Apdulium-beep/MateMixer/releases/download/v2.2.0/MateMixer-v2.2.0-win-x64.zip) · [**Android APK**](https://github.com/Apdulium-beep/MateMixer/releases/download/v2.2.0/MateMixer-v2.2.0-android.apk) · [Инструкция на русском](README.ru.md) · [Report an issue](https://github.com/Apdulium-beep/MateMixer/issues)
 
-[![Home in Liquid Glass with music, app volume, microphone, system graphs and shortcuts](docs/home.png)](docs/home.png)
+[![Home in Liquid Glass with notifications, mixer, quick controls, system graphs and shortcuts](docs/home.png)](docs/home.png)
 
 </div>
 
 Turn down your game, mute the mic and skip a track without leaving the game window. MateMixer runs in the Windows tray. Scan its QR code to open the controls on your tablet in landscape orientation.
 
-## New in 2.1
+## New in 2.2
+
+**One inbox for both devices.** Home now shows active PC and tablet notifications in time order. Choose **All**, **PC** or **Tablet**, then tap a message to read it. Use the arrows to browse beyond the first few rows. The full player stays on **Player** and the standby screen. Your previous widget sizes and order carry over.
+
+**Four quick controls.** Mute your microphone or the default PC output, drop the volume to a quarter and restore it with one tap, or hide notification previews on the current panel. The glowing rings around the microphone and headphones show their Windows volume settings. Manually changing volume cancels the saved restore level.
+
+**Light trails.** An animated light follows the edge of each app launcher on Home and Deck. MateMixer samples its color from the Windows icon or uses the color you chose for the shortcut. Playback controls, macros and OBS keys keep their own visual cues.
+
+![Animated launch keys](docs/launch.webp)
+
+## Set up notifications
+
+Both sources start off. Open the sliders in the **Notifications** widget to check their status. The panel shows up to 20 active entries from each device. Reading an item leaves the original in place. MateMixer keeps no message history.
+
+* **Android** · Install the signed 2.2 APK over the previous release, then tap **Access** in the widget's source settings and grant MateMixer notification access on your tablet. The Android app uses the interface bundled in its APK. Tablet messages stay on the tablet. Browser panels show the Windows source only.
+* **Windows** · Open MateMixer on your PC, select **Уведомления** and choose app names only or full previews, then save. Confirm the Windows permission prompt if shown. To stop sharing, set this option back to **Выключено**. See [Windows registration](#windows-registration) if the listener needs a package identity.
+* **Privacy** · All valid panel links can read the Windows data you allow. Previews may include private messages or codes. Use USB or a trusted private network. **Hide text** only changes this panel. Choose app names only on the PC to withhold message text from every panel.
+
+## Lighting and motion
 
 The light ribbon moves even in silence. Music lifts the wave and each channel glows with its own audio level. The meters and spectrum still show only real audio. In standby the wave runs below the clock and player.
 
@@ -41,7 +59,7 @@ Open **Settings → Lighting & motion** to preview **Soft**, **Live** (default),
 
 ## Make Home your own
 
-Tap **Widgets** to change sizes, swap tiles by dragging and hide controls you rarely use. Pick up to eight shortcuts from the Deck or add your saved profiles. Tap the album cover for the full player or a graph for the PC monitor.
+Tap **Widgets** to change sizes, swap tiles by dragging and hide controls you rarely use. Pick up to eight shortcuts from the Deck or add your saved profiles. Tap **Player** for your music or a graph for the PC monitor.
 
 In **Mixer → Channels**, pin up to four apps, change their order or hide them. Home fits as many priority channels as the screen allows. Hiding an app leaves its sound unchanged. Windows icons help you spot the right fader and shortcut at a glance.
 
@@ -61,7 +79,7 @@ Open the gear icon to choose a theme, control style, start screen and language. 
 
 | Screen | What you can do |
 | --- | --- |
-| Home | Combine the player, mixer, microphone, monitor, shortcut keys and profiles on a single screen. |
+| Home | Read notifications, mute audio, dim and restore volume, monitor the PC and launch apps. |
 | Mixer | Adjust the default output, microphone and individual Windows audio sessions. Watch live signal meters beside each control. |
 | Player | Choose a Windows media source, see album art, play, pause, skip and seek. Seeking and artwork depend on the source. |
 | Profiles | Save mixes for games, work and night use in the tablet browser. Recalling a profile leaves a muted microphone muted. |
@@ -80,7 +98,7 @@ Monitor graphs show up to a minute of readings. The tablet requests a sample abo
 
 **Extra metrics** · GPU power depends on NVIDIA driver support. CPU temperature and package power require HWiNFO Shared Memory Support. Foreground game FPS requires RivaTuner Statistics Server (RTSS). Install and configure these separately if needed. No drivers or overlays are installed by MateMixer.
 
-*Screenshots use simulated channels, music, OBS scenes and readings.*
+*Screenshots use simulated notifications, channels, music, OBS scenes and readings.*
 
 ## Connect in a minute
 
@@ -94,7 +112,21 @@ The Android APK is optional. For automatic reconnection after a PC restart, enab
 
 **Updating** · Exit MateMixer from the tray, replace the executable, restart it and scan the new QR code. Keep the same network address to reuse the browser’s saved settings. The Windows connection window is in Russian. If a built-in shortcut is missing, add the EXE or LNK on the PC and edit the key on your tablet.
 
-**Privacy** · A QR link grants control of audio, microphone mute, profiles, permitted actions and any enabled OBS integration. HTTP and WebSocket traffic is unencrypted. Use a trusted LAN or USB and never forward TCP port 48731 to the internet. Session keys change at startup unless persistent pairing is selected. Windows protects saved connection settings with DPAPI. The Android app uses Android Keystore and decodes QR images locally. The PC opens the microphone for peak metering while a panel is connected. The optional spectrum uses output loopback. Only numerical levels, app names and icons, media metadata, artwork and metrics are sent. Audio stays on the PC.
+**Privacy** · A QR link grants control of audio, microphone mute, profiles, permitted actions and any enabled OBS integration. HTTP and WebSocket traffic is unencrypted. Use a trusted LAN or USB and never forward TCP port 48731 to the internet. Session keys change at startup unless persistent pairing is selected. Windows protects saved connection settings with DPAPI. The Android app uses Android Keystore and decodes QR images locally. The PC opens the microphone for peak metering while a panel is connected. The optional spectrum uses output loopback. The panel receives numerical levels, app names and icons, media metadata, artwork, metrics and any Windows notification details you opt into. Audio stays on the PC.
+
+## Windows registration
+
+The ZIP includes an optional signed identity package for Windows notification access. Audio controls work without registration. [Microsoft's external location documentation](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/grant-identity-to-nonpackaged-apps) explains how this associates the existing EXE with Windows permission prompts.
+
+1. Extract the entire ZIP into its permanent folder. Exit MateMixer from the tray. Skip these steps if the PC's notification dialog already shows **Apdulium.MateMixer**.
+2. Only if you trust this release, compare the SHA-256 of **Notifications/MateMixer.Identity.cer** with the value on the [release page](https://github.com/Apdulium-beep/MateMixer/releases/tag/v2.2.0). The identity package uses a dedicated self-signed code-signing certificate. In the certificate wizard install that public certificate into **Local Machine → Trusted People**. This changes computer-wide trust and requires an administrator. Keep the Root store unchanged.
+3. In Windows PowerShell, as the user who runs MateMixer, open the extracted folder and register the package. Start **MateMixer.exe** from that same folder, then opt into the desired notification mode.
+
+~~~powershell
+Add-AppxPackage -Path (Resolve-Path .\Notifications\MateMixer.Identity.msix).Path -ExternalLocation (Get-Location).Path
+~~~
+
+To undo registration, exit MateMixer and remove the **Apdulium.MateMixer** package for this account. You can then remove the matching certificate from Trusted People. If you move the EXE, register the new folder.
 
 ## Build and test
 
@@ -111,6 +143,7 @@ For browser checks install Node.js and Microsoft Edge, then run these commands f
 npm ci --prefix tests
 node tests/panel.test.cjs
 node tests/lighting.cjs
+node tests/dashboard.cjs
 node tests/themes.cjs
 node tests/home.cjs
 node tests/v2.cjs
@@ -123,6 +156,8 @@ Run a Debug build with the same test argument for synthetic FFT, sensor, automat
 .\android\test.ps1
 ~~~
 
-The build checks the ZXing download, creates a local signing identity on first use and verifies the signed APK in **bin/android**. Keep the generated **.private** directory private and backed up. Its protected password is tied to your Windows account. Self-built APKs have their own signing identity.
+For a local Windows identity build use **packaging/build.ps1** with Windows SDK 10.0.26100.0. It produces a new, locally signed package and public certificate under **bin/identity**. It does not install either. Self-builds use a different certificate.
+
+The Android build checks the ZXing download, creates a local signing identity on first use and verifies the signed APK in **bin/android**. Keep the generated **.private** directory private and backed up. Its protected password is tied to your Windows account. Self-built APKs have their own signing identity.
 
 Built with [NAudio](https://github.com/naudio/NAudio), [QRCoder](https://github.com/codebude/QRCoder), [ZXing](https://github.com/zxing/zxing), .NET and Windows media controls. [Windows notices](notices/) · [Android notices](android/notices/).

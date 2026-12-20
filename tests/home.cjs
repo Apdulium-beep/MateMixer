@@ -10,6 +10,23 @@ function fixtures(icons){
   Date.prototype.toLocaleTimeString=()=>'16:24'
   window.errors=[]
   window.sent=[]
+  const now=new Date().setHours(16,24,0,0)
+  window.pcNotices={state:'ready',items:[
+    {time:now-60000,id:10,app:'Discord',title:'Studio',body:'Sound check in five minutes'},
+    {time:now-420000,id:12,app:'Windows',title:'Bluetooth',body:'Headphones connected'}
+  ]}
+  window.androidNotices={state:'ready',items:[
+    {time:now-180000,id:11,app:'Calendar',title:'Team meeting',body:'Today at 17:00'}
+  ]}
+  window.demoAndroid={
+    motor:()=>false,pulse:()=>{},openMixer:()=>{},
+    requestNotices:(id,preview)=>{
+      window.previewRequested=preview
+      setTimeout(()=>window.tabletSnapshot?.(id,JSON.stringify(androidNotices)),15)
+    },
+    noticeSettings:()=>window.settingsOpened=true
+  }
+  if(localStorage.getItem('demoCompanion'))window.MateAndroid=demoAndroid
   window.samplePoint=i=>({
     time:i*1000,cpuName:'Desktop processor · 8 cores',cpu:Math.round(34+9*Math.sin(i/2)+11*Math.cos(i/3)+6*Math.sin(i*12)),
     ramUsed:Math.round(16812+800*Math.sin(i*.27)),ramTotal:32768,
@@ -37,6 +54,11 @@ function fixtures(icons){
   const cover='<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1b295a"/><stop offset=".68" stop-color="#ff988b"/><stop offset="1" stop-color="#ee8769"/></linearGradient></defs><rect width="560" height="560" fill="url(#sky)"/><circle cx="340" cy="290" r="118" fill="#ffcd9e"/><path fill="#705084" d="M0 245 75 275 95 258 350 403 560 302V560H0Z"/><path fill="#372958" d="M0 322 270 436 560 255V560H0Z"/><path fill="#121d3b" d="M0 355 172 421 214 415 290 455 560 382V560H0Z"/><text x="44" y="80" fill="white" font-size="32" font-family="Arial" letter-spacing="8">AFTERGLOW</text></svg>'
   window.fetch=async (url,options)=>{
     if(options.headers['X-MateMixer']!=='demo')throw Error('Missing header')
+    if(url.startsWith('/api/notifications?')){
+      window.inboxPolls=(window.inboxPolls||0)+1
+      window.lastNotices=url
+      return Response.json(pcNotices)
+    }
     if(url.endsWith('/monitor')){
       window.polls=(window.polls||0)+1
       if(window.offline)return new Response('',{status:503})
@@ -71,6 +93,7 @@ function fixtures(icons){
       return png?new Response(Uint8Array.from(atob(png),c=>c.charCodeAt(0)),{headers:{'Content-Type':'image/png'}}):new Response('',{status:404})
     }
     if(options.method==='POST'){sent.push(JSON.parse(options.body));return new Response()}
+    window.playerPolls=(window.playerPolls||0)+1
     return Response.json({song:{title:'Afterglow',artist:'Soft Meridian',album:'Horizon',track:'unique',sourceId:'one',source:'Music',
       position:82,duration:224,canSeek:true,min:0,max:224,playingNow:true,rate:0,hasCover:true,sources:[{id:'one',name:'Music'}]}})
   }
@@ -84,18 +107,25 @@ async function run(){
   p.setDefaultTimeout(5000)
   await p.addInitScript(fixtures,require('./demo-icons.cjs')())
   await p.goto(panel)
-  const waitHome=async()=>{await p.waitForFunction(()=>document.querySelector('.coverBox img')?.naturalWidth&&document.querySelector('.quickVolume'))}
+  const waitHome=async()=>{await p.waitForFunction(()=>document.querySelector('.noticeRow')&&document.querySelector('.quickVolume'))}
   const shot=async name=>p.screenshot({path:path.join(results,name+'.png')})
   await waitHome()
   assert.equal(await p.locator('.widget').count(),5)
-  await p.locator('.micCard .quickMute').tap()
+  assert.equal(await p.locator('.nowPlaying').count(),0)
+  assert.equal(await p.evaluate(()=>window.playerPolls||0),0)
+  await p.locator('.audioKey[data-key=mic]').tap()
   assert.deepEqual(await p.evaluate(()=>sent.pop()),{id:'mic',op:'mute',value:1})
+  await p.locator('.audioKey[data-key=out]').tap()
+  assert.deepEqual(await p.evaluate(()=>sent.pop()),{id:'out',op:'mute',value:1})
   await p.locator('.mixCard .quickVolume').first().press('ArrowDown')
   assert.deepEqual(await p.evaluate(()=>sent.pop()),{id:'out',op:'volume',value:73})
   await p.locator('.quickKeys button').first().tap()
   assert.deepEqual(await p.evaluate(()=>sent.pop()),{id:'music',op:'launch',value:0})
+  await p.locator('nav button').nth(1).tap()
   await p.locator('.transport [data-op=toggle]').tap()
   assert.equal(await p.evaluate(()=>sent.pop().action),'toggle')
+  await p.locator('#homeTab').tap()
+  await waitHome()
   await p.locator('#layoutEdit').tap()
   await p.locator('#later').tap()
   await p.locator('#pickWidget').selectOption('mix')
@@ -109,7 +139,7 @@ async function run(){
   assert.equal(await p.locator('.widget').first().getAttribute('data-type'),'mix')
   await p.locator('#layoutEdit').tap()
   await p.locator('#widgetReset').tap()
-  await p.locator('.layoutPreview .playerCard').dragTo(p.locator('.layoutPreview .mixCard'))
+  await p.locator('.layoutPreview .inboxCard').dragTo(p.locator('.layoutPreview .mixCard'))
   assert.equal(await p.locator('.layoutPreview .widget').first().getAttribute('data-type'),'mix')
   await p.locator('#widgetReset').tap()
   await p.locator('.slotChoices summary').tap()
@@ -173,7 +203,10 @@ async function run(){
     }
     await p.setViewportSize({width:1280,height:760})
   }
-  await p.evaluate(()=>localStorage.setItem('appearance',JSON.stringify({theme:'glass',lang:'en'})))
+  await p.evaluate(()=>{
+    localStorage.setItem('demoCompanion','1')
+    localStorage.setItem('appearance',JSON.stringify({theme:'glass',lang:'en'}))
+  })
   await p.reload();await waitHome()
   await p.evaluate(()=>{
     samples.length=0
@@ -183,7 +216,7 @@ async function run(){
   await waitHome()
   await p.waitForTimeout(350)
   await p.screenshot({path:'docs/home.png'})
-  await p.locator('.playerCard .coverBox').tap()
+  await p.locator('nav button').nth(1).tap()
   await p.waitForFunction(()=>document.querySelector('.coverBox img')?.naturalWidth)
   await p.waitForTimeout(300)
   assert.equal(await p.locator('#trackTitle').textContent(),'Afterglow')
@@ -225,7 +258,7 @@ async function run(){
   await p.evaluate(()=>mock.onclose())
   assert.equal(await p.locator('.quickVolume').count(),0)
   await p.waitForSelector('.quickVolume')
-  assert.equal(await p.locator('.micCard .quickVolume').inputValue(),'86')
+  assert.ok(await p.locator('.audioKey[data-key=mic]').isEnabled())
   const variants=[]
   for(const [width,height] of [[1280,760],[1024,600],[960,480],[740,360]]){
     await p.setViewportSize({width,height})
